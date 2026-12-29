@@ -59,7 +59,7 @@ export function discover(binary: string): Promise<Model[]> {
     send({
       id: 1,
       method: 'initialize',
-      params: { clientInfo: { name: 'myswarm', version: '0.1.7' }, capabilities: { experimentalApi: true } },
+      params: { clientInfo: { name: 'myswarm', version: '0.1.8' }, capabilities: { experimentalApi: true } },
     });
   });
 }

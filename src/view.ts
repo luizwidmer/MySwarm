@@ -5,7 +5,7 @@ import type { Model, Tier } from './manager.js';
 import type { dashboard } from './controller.js';
 type Snapshot = ReturnType<typeof dashboard> & { tag?: string };
 const app = new App(
-  { name: 'MySwarm', version: '0.1.7' },
+  { name: 'MySwarm', version: '0.1.8' },
   { availableDisplayModes: ['fullscreen', 'inline'] },
 );
 const standalone =
@@ -24,6 +24,13 @@ const esc = (x: unknown) =>
 function fileChecks(s: NonNullable<Snapshot['current']>) {
   return s.requiredFiles?.map((f) => f + ' (' + (!s.missingRequired ? 'unchecked' : s.missingRequired.includes(f) ? 'missing' : 'present') + ')').join(', ') || 'None declared';
 }
+function reportNotes(runs: Run[], prefix = false) {
+  const section = (title: string, field: 'checks' | 'caveats') => {
+    const lines = runs.flatMap((r) => (r[field] || []).map((note) => (prefix ? r.key + ' · ' : '') + note));
+    return lines.length ? '<h3>' + title + '</h3><p>' + esc(lines.join('\n')) + '</p>' : '';
+  };
+  return section('Caveats', 'caveats') + section('Reported checks', 'checks');
+}
 function reviewChecks(s: NonNullable<Snapshot['current']>) {
   const issues = s.runs.filter((r) => r.kind === 'worker' && ['failed','blocked'].includes(r.status));
   const items = issues.map((r) => {
@@ -32,7 +39,7 @@ function reviewChecks(s: NonNullable<Snapshot['current']>) {
     return r.key + ' · ' + state + '\n' + (r.result || r.activity);
   });
   const artifacts = [...new Set(s.runs.flatMap(r=>r.artifacts || []))];
-  return '<h3>Required files</h3><p>' + esc(fileChecks(s)) + '</p><h3>Reported artifacts</h3><p>' + esc(artifacts.join('\n') || 'None') +
+  return reportNotes(s.runs, true) + '<h3>Required files</h3><p>' + esc(fileChecks(s)) + '</p><h3>Reported artifacts</h3><p>' + esc(artifacts.join('\n') || 'None') +
     '</p><h3>Blocked or failed attempts</h3><p>' + esc(items.join('\n\n') || 'None') + '</p>';
 }
 const status = (s: string) =>
@@ -122,7 +129,7 @@ function render(next: Snapshot) {
     const r = active[i],
       wire = i < 3 ? 'wired' : '';
     if (!r) return `<div class="slot ${wire}">Slot ${i + 1} · Idle</div>`;
-    return `<button class="worker ${wire}" data-run="${r.key}"><span class="row"><small>${r.key}</small>${status(r.status)}</span><b>${esc(r.role)}</b><span class="task">${esc(r.task)}</span>${r.orderCount !== undefined && r.orderCount < s.orders.length ? '<small>Started before latest direction</small>' : ''}<span class="route">${esc(r.model)} · ${esc(r.route?.effort)}</span><span class="meta">${esc(r.activity)} · ${time(Date.now() - r.started)}</span></button>`;
+    return `<button class="worker ${wire}" data-run="${r.key}"><span class="row"><small>${r.key}</small>${status(r.status)}</span><b>${esc(r.role)}</b><span class="task">${esc(r.task)}</span>${r.orderCount !== undefined && r.orderCount < s.orders.length ? '<small>Started before latest direction</small>' : ''}<span class="route">${esc(r.model)}${r.route ? ' · ' + esc(r.route.effort) : ''}</span><span class="meta">${esc(r.activity)} · ${time(Date.now() - r.started)}</span></button>`;
   }).join('');
   const list =
     tab === 'activity'
@@ -295,11 +302,15 @@ function runDetails(r: Run) {
         esc(r.route.reason) +
         '</p>'
       : '') +
+    reportNotes([r]) +
+    (r.verbatimInput ? '<h3>Local transcript</h3><p>' + esc(r.verbatimInput) + ' · No worker model call</p>' : '') +
+    (r.requestedReports?.length ? '<h3>Reports requested</h3><p>' + esc(r.requestedReports.join(', ')) + '</p>' : '') +
     (r.plannerReason ? '<h3>Planner routing</h3><p>' + esc(r.plannerReason) + ' · ' + esc(r.plannerEffort || 'automatic') + '</p>' : '') +
     (r.route?.runnerUp ? '<p>Runner-up: ' + esc(r.route.runnerUp) + ' · rule ' + esc(r.route.ruleVersion || 'unknown') + '</p>' : '') +
     (r.dependsOn?.length ? '<h3>Dependencies</h3><p>' + esc(r.dependsOn.join(', ')) + '</p>' : '') +
     (r.resolves?.length ? '<h3>Resolves</h3><p>' + esc(r.resolves.join(', ')) + '</p>' : '') +
     (r.orderCount !== undefined ? '<p>Directions seen: ' + r.orderCount + '</p>' : '') +
+    (r.inputStatus?.length ? '<h3>File status at dispatch</h3><p>' + esc(r.inputStatus.map(f => f.name + ' · ' + f.state).join('\n')) + '</p>' : '') +
     (r.attachedInputs?.length ? '<h3>Attached inputs</h3><p>' + esc(r.attachedInputs.join('\n')) + '</p>' : '') +
     (r.skippedInputs?.length ? '<h3>Skipped inputs</h3><p>' + esc(r.skippedInputs.join('\n')) + '</p>' : '') +
     '<h3>Assignment</h3><p>' +
@@ -416,6 +427,7 @@ function act(action: string) {
         area('goal', 'Objective and completion criteria') +
         field('workspace', 'Absolute workspace path', s?.workspace, 'required') +
         '<label>Required files (one per line)<textarea name="requiredFiles"></textarea></label>' +
+        '<details><summary>Optional local transcripts</summary><small>Read only. List up to 12 files also named in the objective. A local worker may save a complete file as its report and share the text with the planner. Leave blank for ordinary work.</small><label>Approved text files (one per line)<textarea name="verbatimInputs"></textarea></label></details>' +
         '<div class="pair">' +
         number('slots', 'Parallel workers', 3, 12) +
         '<label>Worker access<select name="access"><option value="read-only">Read only</option><option value="workspace-write">Workspace write</option></select></label></div><small>Saving a brief leaves dispatch paused. Starting uses your Codex account.</small>',
@@ -461,6 +473,7 @@ function act(action: string) {
         'Central chat',
         '<div class="detail"><p>' +
           esc(s.goal) +
+          (s.verbatimInputs?.length ? '</p><h3>Approved local transcripts</h3><p>' + esc(s.verbatimInputs.join('\n')) + (s.orders.length ? ' (disabled after new direction)' : '') : '') +
           '</p>' +
           s.orders.map((o) => '<h3>' + date(o.at) + '</h3><p>' + esc(o.text) + '</p>').join('') +
           '</div>',
@@ -555,6 +568,9 @@ form.onsubmit = async (e) => {
     let id = target;
     if (mode === 'new') {
       values.requiredFiles = String(values.requiredFiles || '').split(/\r?\n/).map((v) => v.trim()).filter(Boolean);
+      const files = String(values.verbatimInputs || '').split(/\r?\n/).map((v) => v.trim()).filter(Boolean);
+      if (files.length) values.verbatimInputs = files;
+      else delete values.verbatimInputs;
       id = (await call('create', values)).id as string;
     }
     else if (mode === 'all') await call('stop_all');

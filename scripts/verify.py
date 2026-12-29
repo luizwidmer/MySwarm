@@ -28,7 +28,7 @@ def rpc(i,method,params):
             assert not msg['result'].get('isError'),msg['result'].get('content')
             return msg['result']
 try:
-    rpc(1,'initialize',dict(protocolVersion='2025-06-18',capabilities={},clientInfo={'name':'myswarm-test','version':'0.1.7'}))
+    rpc(1,'initialize',dict(protocolVersion='2025-06-18',capabilities={},clientInfo={'name':'myswarm-test','version':'0.1.8'}))
     send(dict(jsonrpc='2.0',method='notifications/initialized'))
     tools=rpc(2,'tools/list',{})['tools']
     assert len(tools)==9
@@ -59,7 +59,7 @@ if '--host' in sys.argv:
     timeout=threading.Timer(30,p.kill)
     timeout.start()
     try:
-        rpc(1,'initialize',dict(clientInfo=dict(name='myswarm-verify',version='0.1.7'),capabilities=dict(experimentalApi=True)))
+        rpc(1,'initialize',dict(clientInfo=dict(name='myswarm-verify',version='0.1.8'),capabilities=dict(experimentalApi=True)))
         send(dict(jsonrpc='2.0',method='initialized'))
         statuses=rpc(2,'mcpServerStatus/list',{})['data']
         status=next(x for x in statuses if x.get('pluginId')=='myswarm@myswarm-local')

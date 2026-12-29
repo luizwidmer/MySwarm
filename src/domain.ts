@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, resolve, relative, sep, dirname, parse } from 'node:path';
 import { z } from 'zod';
+import { eligibleInput, type InputStatus } from './inputs.js';
+import { calculationIssue } from './arithmetic.js';
 import { WorkerSlots } from './worker-slots.js';
 import type { TokenUsage } from './usage.js';
 
@@ -54,6 +56,7 @@ export const createInput = z
     goal: message,
     workspace: z.string().trim().min(1),
     access: z.enum(['read-only', 'workspace-write']).default('read-only'),
+    verbatimInputs: z.array(z.string().trim().min(1).max(255)).max(12).optional(),
     requiredFiles: z
       .array(z.string().trim().min(1).max(300).refine(relativeFile, 'Use a relative file path.'))
       .max(100)
@@ -96,6 +99,8 @@ const assignment = z
     workload: workload.extend({ reason: resultText(300) }),
     owns: z.array(z.string().trim().min(1).max(300)).max(25),
     inputs: z.array(z.string().max(255)).max(4).optional(),
+    inspect: z.array(z.string().min(1).max(255)).max(4).optional(),
+    verbatimInput: z.string().max(255).optional(),
     dependsOn: workerKeys.optional(),
     resolves: workerKeys.optional(),
   })
@@ -109,9 +114,22 @@ export const plan = z
     waitForBatch: z.boolean().optional(),
   })
   .strict();
+// Keep model-supplied annotations separate from exact-format deliverables.
+const annotations = z
+  .array(z.string())
+  .optional()
+  .transform((items) =>
+    items
+      ?.map((item) => item.trim())
+      .filter(Boolean)
+      .slice(0, 4)
+      .map((item) => bounded(item, 300)),
+  );
 export const report = z
   .object({
     status: z.enum(['done', 'blocked']),
+    checks: annotations,
+    caveats: annotations,
     summary: resultText(8000),
     // A long reference must not discard a valid worker report. Bound the
     // aggregate size when persisting instead of rejecting individual entries.
@@ -131,6 +149,12 @@ export type Run = {
   task: string;
   owns: string[];
   inputs?: string[];
+  inspect?: string[];
+  inputStatus?: InputStatus[];
+  verbatimInput?: string;
+  checks?: string[];
+  caveats?: string[];
+  requestedReports?: string[];
   orderCount?: number;
   attachedInputs?: string[];
   skippedInputs?: string[];
@@ -166,6 +190,8 @@ export type Swarm = {
   planRevision?: number;
   settings: Settings;
   requiredFiles?: string[];
+  verbatimInputs?: string[];
+  reviewedKeys?: string[];
   archived?: boolean;
   acceptedAt?: number;
   supervisorWarning?: string;
@@ -199,9 +225,15 @@ export type Swarm = {
 };
 
 export function create(input: z.input<typeof createInput>): Swarm {
-  const { title, goal, access, workspace, requiredFiles, ...config } = createInput.parse(input);
+  const { title, goal, access, workspace, requiredFiles, verbatimInputs, ...config } =
+    createInput.parse(input);
   if (!isAbsolute(workspace) || !statSync(workspace).isDirectory())
     throw Error('Choose an absolute workspace directory.');
+  if (verbatimInputs?.length) {
+    if (access !== 'read-only') throw Error('Exact transcripts require a read-only swarm.');
+    if (verbatimInputs.some((file) => !eligibleInput(goal, file)))
+      throw Error('Only eligible top-level text files named in the goal can be approved for transcription.');
+  }
   const canonical = realpathSync.native(workspace);
   if (access === 'workspace-write' && canonical === parse(canonical).root)
     throw Error('Choose a project folder, not a drive root.');
@@ -212,6 +244,7 @@ export function create(input: z.input<typeof createInput>): Swarm {
     goal,
     workspace: canonical,
     access,
+    ...(verbatimInputs?.length && { verbatimInputs: [...new Set(verbatimInputs)] }),
     ...(requiredFiles && { requiredFiles: [...new Set(requiredFiles)] }),
     status: 'ready',
     revision: 0,
@@ -288,7 +321,7 @@ export function control(s: Swarm, input: Command) {
   if (c.waive?.length) {
     if (!c.instruction || !['start', 'steer'].includes(c.action))
       throw Error('Supply a reason with a start or steer command to waive a blocker.');
-    const open = new Set(unresolved(s).map(r => r.key));
+    const open = new Set(unresolved(s).map((r) => r.key));
     for (const key of c.waive) if (!open.has(key)) throw Error(key + ' is not an unresolved worker.');
   }
   if (c.expectedSettings) checkExpected({ ...defaults, ...s.settings }, c.expectedSettings);
@@ -375,6 +408,7 @@ export function control(s: Swarm, input: Command) {
   delete s.pendingAssignments;
   delete s.capacityWait;
   delete s.evidenceKeys;
+  delete s.reviewedKeys;
   invalidate(s, 'Superseded by ' + c.action);
   if (!defer) endBatchWait(s);
 }
@@ -416,6 +450,20 @@ export function validateBatch(s: Swarm, batch: Assignment[], limit = s.settings.
   const tasks = new Set(workers(s).map((w) => w.task.toLowerCase()));
   batch.forEach((a, i) => {
     slots.reserve(s.id, 'new-' + i, 'worker', limit, running);
+    if (a.verbatimInput) {
+      if (s.access !== 'read-only' || s.orders.length || !s.verbatimInputs?.includes(a.verbatimInput))
+        throw Error('Local transcription requires a file approved in the original read-only brief.');
+      if (
+        a.owns.length ||
+        a.inspect?.length ||
+        a.inputs?.some((name) => name !== a.verbatimInput) ||
+        a.resolves?.length ||
+        a.workload.retryOf
+      )
+        throw Error(
+          'A local transcript can only copy one file. It cannot write, retry or resolve a blocker.',
+        );
+    }
     for (const key of a.dependsOn ?? [])
       if (
         !s.runs.some(
@@ -446,7 +494,7 @@ export function begin(s: Swarm, a?: Assignment, decision?: Route): Run {
   const kind = a ? 'worker' : 'planner';
   // Reuse the input names on a retry of the same deliverable. An intervening
   // central order can revoke access, so require a fresh selection in that case.
-  const prior = a && predecessor(s, a);
+  const prior = a && !a.verbatimInput ? predecessor(s, a) : undefined;
   const planner = !a ? choosePlanner(s) : undefined;
   const sameOutput =
     prior &&
@@ -458,7 +506,11 @@ export function begin(s: Swarm, a?: Assignment, decision?: Route): Run {
     (prior.orderCount === undefined
       ? !s.orders.some((o) => o.at >= prior.started)
       : prior.orderCount === s.orders.length);
-  const inherited = prior && sameOutput && unchanged ? (prior.inputs ?? []) : [];
+  const inspect = [...new Set(a?.inspect)];
+  const inherited = prior && sameOutput && unchanged && !inspect.length ? (prior.inputs ?? []) : [];
+  const inputs = [...new Set([...(a?.inputs ?? []), ...inherited])].filter(
+    (file) => !inspect.some((name) => file.toLowerCase() === name.toLowerCase()),
+  );
   const r: Run = {
     key: (a ? 'W' : 'P') + (count(s, kind) + 1),
     kind,
@@ -468,10 +520,16 @@ export function begin(s: Swarm, a?: Assignment, decision?: Route): Run {
     role: a?.role ?? 'Planner',
     task: a?.task ?? 'Review progress and decide the next step.',
     owns: a?.owns ?? [],
-    inputs: [...new Set([...(a?.inputs ?? []), ...inherited])].slice(0, 4),
+    inputs: a?.verbatimInput ? [a.verbatimInput] : inputs.slice(0, 4),
+    ...(inspect.length && { inspect }),
+    ...(a?.verbatimInput && { verbatimInput: a.verbatimInput }),
     route: decision,
-    model:
-      decision?.model ?? planner?.model ?? s.settings.plannerModel ?? s.catalog?.find((m) => m.isDefault)?.id,
+    model: a?.verbatimInput
+      ? 'Local transcript'
+      : (decision?.model ??
+        planner?.model ??
+        s.settings.plannerModel ??
+        s.catalog?.find((m) => m.isDefault)?.id),
     ...(planner && {
       plannerEffort: planner.effort,
       plannerReason: planner.reason,
@@ -481,7 +539,7 @@ export function begin(s: Swarm, a?: Assignment, decision?: Route): Run {
       dependsOn: a.dependsOn,
       resolves: [...new Set([...(a.resolves ?? []), ...(prior ? [prior.key] : [])])],
     }),
-    activity: 'Starting Codex',
+    activity: a?.verbatimInput ? 'Preparing local transcript' : 'Starting Codex',
     status: 'running',
   };
   s.runs.push(r);
@@ -498,7 +556,7 @@ function capacity(s: Swarm) {
 // Recheck routing, dependencies, claims and budgets when a grant changes.
 function dispatch(s: Swarm, batch: Assignment[], limit: number) {
   validateBatch(s, batch, limit);
-  const choices = batch.map((a) => route(s, a));
+  const choices = batch.map((a) => (a.verbatimInput ? undefined : route(s, a)));
   const free = Math.max(0, capacity(s) - workers(s).length);
   batch.slice(0, free).forEach((a, i) => begin(s, a, choices[i]));
   if (free < batch.length) {
@@ -579,8 +637,19 @@ export function finish(s: Swarm, r: Run, out: Outcome) {
       if (out.error) throw Error(out.error);
       if (r.kind === 'worker') {
         const w = report.parse(out.output);
-        r.result = w.summary;
+        // Only the local transcript path may preserve surrounding whitespace.
+        const exact = r.verbatimInput && w.status === 'done' ? raw?.summary : undefined;
+        if (typeof exact === 'string' && exact.length > 8000)
+          throw Error('Exact transcript exceeds the 8000 character limit.');
+        r.result = typeof exact === 'string' ? exact : w.summary;
+        if (w.checks?.length) r.checks = w.checks;
+        if (w.caveats?.length) r.caveats = w.caveats;
         r.status = w.status;
+        const issue = !r.verbatimInput && calculationIssue(r.checks);
+        if (issue) {
+          r.status = 'blocked';
+          r.result = bounded(issue + '\nReported summary: ' + r.result, 8000);
+        }
       } else {
         const p = plan.parse(out.output);
         const keys = [...new Set(p.keys ?? [])];
@@ -599,6 +668,13 @@ export function finish(s: Swarm, r: Run, out: Outcome) {
           for (const key of keys)
             if (!s.runs.some((j) => j.kind === 'worker' && j.key === key && j.ended !== undefined))
               throw Error(`Cannot retrieve ${key}. Choose a finished worker.`);
+          // The live CLI only advertises retrieval when a report has missing
+          // evidence. Also stop loops from older clients that ignore the schema.
+          const seen = new Set(s.reviewedKeys);
+          if (keys.every((key) => seen.has(key)))
+            throw Error('Those reports were already retrieved. Request new evidence or give a direction.');
+          r.requestedReports = keys;
+          s.reviewedKeys = [...new Set([...seen, ...keys])];
           s.evidenceKeys = keys;
           s.wake = true;
         } else delete s.evidenceKeys;
@@ -644,7 +720,12 @@ export function finish(s: Swarm, r: Run, out: Outcome) {
     }
   }
   r.activity = r.status;
-  event(s, r.key, r.status + ' · ' + (r.result || '').slice(0, 450));
+  const detail =
+    r.verbatimInput && r.status === 'done'
+      ? 'Local transcript of ' + r.verbatimInput
+      : (r.result || '').slice(0, 450);
+  event(s, r.key, r.status + ' · ' + detail);
+  if (r.kind === 'worker') delete s.reviewedKeys;
   if (r.kind === 'worker' && s.status === 'running') {
     if (s.pendingAssignments?.length && r.status === 'done') return;
     delete s.pendingAssignments;

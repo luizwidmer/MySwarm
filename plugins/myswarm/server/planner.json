@@ -18,7 +18,7 @@
         "type": "string",
         "pattern": "^W[1-9]\\d*$"
       },
-      "description": "Retrieve one to four finished worker keys, or identify resolved blockers on complete. Otherwise []."
+      "description": "Retrieve one to four eligible reports. Otherwise []."
     },
     "summary": {
       "type": "string",
@@ -95,6 +95,20 @@
               "maxLength": 255
             }
           },
+          "inspect": {
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          },
+          "verbatimInput": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Only for an approved local transcript. Otherwise use an empty string."
+          },
           "dependsOn": {
             "maxItems": 100,
             "type": "array",
@@ -102,7 +116,7 @@
               "type": "string",
               "pattern": "^W[1-9]\\d*$"
             },
-            "description": "Retrieve one to four finished worker keys, or identify resolved blockers on complete. Otherwise []."
+            "description": "Retrieve one to four eligible reports. Otherwise []."
           },
           "resolves": {
             "maxItems": 100,
@@ -111,7 +125,7 @@
               "type": "string",
               "pattern": "^W[1-9]\\d*$"
             },
-            "description": "Retrieve one to four finished worker keys, or identify resolved blockers on complete. Otherwise []."
+            "description": "Retrieve one to four eligible reports. Otherwise []."
           }
         },
         "required": [
@@ -120,6 +134,8 @@
           "workload",
           "owns",
           "inputs",
+          "inspect",
+          "verbatimInput",
           "dependsOn",
           "resolves"
         ],

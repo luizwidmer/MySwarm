@@ -1,0 +1,156 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "assign",
+        "wait",
+        "ask",
+        "complete"
+      ]
+    },
+    "keys": {
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^W[1-9]\\d*$"
+      },
+      "description": "Use an empty array."
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000
+    },
+    "assignments": {
+      "maxItems": 12,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "task": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          },
+          "workload": {
+            "type": "object",
+            "properties": {
+              "difficulty": {
+                "type": "string",
+                "enum": [
+                  "routine",
+                  "standard",
+                  "complex",
+                  "critical"
+                ]
+              },
+              "visual": {
+                "type": "boolean"
+              },
+              "highImpact": {
+                "type": "boolean"
+              },
+              "retryOf": {
+                "type": "string",
+                "pattern": "^(W\\d+)?$"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "difficulty",
+              "visual",
+              "highImpact",
+              "retryOf",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "owns": {
+            "maxItems": 25,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          "inputs": {
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          "inspect": {
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          },
+          "verbatimInput": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Only for an approved local transcript. Otherwise use an empty string."
+          },
+          "dependsOn": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^W[1-9]\\d*$"
+            },
+            "description": "Use an empty array."
+          },
+          "resolves": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^W[1-9]\\d*$"
+            },
+            "description": "Use an empty array."
+          }
+        },
+        "required": [
+          "role",
+          "task",
+          "workload",
+          "owns",
+          "inputs",
+          "inspect",
+          "verbatimInput",
+          "dependsOn",
+          "resolves"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "waitForBatch": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "action",
+    "keys",
+    "summary",
+    "assignments",
+    "waitForBatch"
+  ],
+  "additionalProperties": false
+}

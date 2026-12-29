@@ -14,8 +14,8 @@ MySwarm adapts the workflow in [BreakMyDay](https://github.com/luizwidmer/BreakM
 for everyday projects, from document reviews to software changes.
 
 > [!NOTE]
-> MySwarm runs locally in **Codex desktop**. Planner and worker turns use your
-> signed-in Codex account. Opening the dashboard or saving a brief starts no work.
+> MySwarm runs locally in **Codex desktop**. Model calls use your signed-in
+> Codex account. Opening the dashboard or saving a brief starts no work.
 
 ## Follow the work from one dashboard
 
@@ -48,7 +48,7 @@ chat and pick up the same swarm. The local supervisor keeps active work running.
 2. **The planner divides the work.** It assigns independent tasks together
    and can wait for an earlier result before starting a dependent task.
    A single worker can own a change that needs to stay together.
-3. **The model manager selects each worker's model and effort.** It uses the
+3. **The model manager routes work that needs a model.** It uses the
    task's difficulty, visual requirements, write scope and retry history.
 4. **Workers run their assignments.** Each worker reports what it checked,
    which files it changed and anything it could not finish.
@@ -150,6 +150,17 @@ it finishes, reaches a run limit or you stop it.
 
 ## Review and recovery
 
+Open **Final result** to see the answer, the checks each worker reports and
+any caveats. For example, a worker can deliver the requested copy and mention
+that it could only inspect the page layout in source. If the brief requires a
+browser test, that check must still pass or be explicitly waived.
+
+For numeric tasks, a worker can show its arithmetic in **Reported checks**.
+MySwarm recalculates equations such as `Subtotal = (5-2)*3.50+2*4 = 18.50`
+and blocks the report if the numbers disagree. This check covers decimal
+addition, subtraction and multiplication with parentheses. You still need
+to verify the source values, omissions, rounding and final answer.
+
 A failed or blocked assignment needs a successful retry, a replacement or
 an explicit decision to drop that requirement. Required files must exist
 before handoff and again when you accept. Check their contents yourself.
@@ -165,14 +176,42 @@ resuming. Opening the dashboard never replays an interrupted assignment.
 - Include important constraints in the brief. Child turns run without personal
   memories. The planner can attach up to four named, top-level UTF-8 text files
   (`.txt`, `.md`, `.csv`, `.tsv`) totaling 8 KiB per assignment. Runs record which
-  inputs were attached or skipped.
+  inputs were attached or skipped. For an existence check, the supervisor can
+  inspect up to four eligible names without reading the files. Each result
+  records **present**, **missing** or **unknown** at dispatch. Only **missing**
+  confirms absence.
 - **Direction timing** defaults to `adaptive`. It can wait up to 15 seconds for
   one read-only worker to return. Choose `batch` to wait for a read-only batch
   or `immediate` to request a planner turn right away. Urgent directions and
   write-enabled work bypass the delay.
-- The planner can retrieve up to four stored reports by run key in a follow-up
-  turn. Summaries longer than 8,000 characters retain their beginning and end
-  with a truncation marker. Save exact, lengthy evidence in an authorized file.
+- The planner gets short reports in full when space allows. If a report,
+  reference or note was shortened, it can request up to four full reports in
+  one turn. MySwarm tracks which ones it has already reviewed. A new worker
+  result or instruction lets the planner revisit them. Ordinary summaries over
+  8,000 characters keep the beginning and end with a truncation marker. Save
+  longer evidence in an authorized file.
+
+</details>
+
+<details>
+<summary>Copy a small file exactly into a worker report</summary>
+
+Use **New swarm → Optional local transcripts** for a read-only task that
+needs the full text of a file. Name each file in the objective and list it
+again under **Approved text files**, one per line. For example, approve
+`agenda.txt` and ask for an exact copy in one worker report and a short
+meeting summary from the planner.
+
+- The planner can assign one approved file per local worker. The copy uses
+  no worker model call. **The full text is saved in swarm history and can be
+  sent to the planner model.** Leave the list blank for ordinary work.
+- Approve up to 12 top-level UTF-8 files with a `.txt`, `.md`, `.csv` or
+  `.tsv` extension. Each must fit within 8 KiB and 8,000 characters. Missing,
+  blank, filtered or oversized files block the copy. A new direction disables
+  further local copies for that swarm.
+- Open the worker's **full report** to read the original text. The planner
+  may summarize it in the final answer. With MCP, supply `verbatimInputs`
+  to `myswarm_create` and request the run key with `myswarm_report`.
 
 </details>
 
@@ -234,6 +273,7 @@ C# compiler.
 ```powershell
 python test/integration.py plugins/myswarm --ui
 python test/dashboard.py
+python test/view-review.py
 ```
 
 Use `MYSWARM_CODEX` to specify an absolute CLI executable path. For an isolated

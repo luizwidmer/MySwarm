@@ -33,7 +33,7 @@ function snapshot(key?: string, compact = false, ifCurrent?: string) {
 }
 function server() {
   const mcp = new McpServer(
-    { name: 'myswarm', version: '0.1.7' },
+    { name: 'myswarm', version: '0.1.8' },
     { capabilities: { tools: {}, resources: {} } },
   );
   for (const name of ['myswarm_dashboard', 'myswarm_panel'] as const) {
@@ -133,7 +133,7 @@ function server() {
     {
       title: 'Prepare a swarm',
       description:
-        'Save a goal without launching anything. Use an absolute workspace and workspace-relative requiredFiles for handoff checks. Read-only by default. Enable workspace-write only for authorized edits. Optional priority runs from 0 to 9 (highest). tokenBudget is a soft warning, zero disables it.',
+        'Save a goal without launching anything. Use an absolute workspace and workspace-relative requiredFiles for handoff checks. Read-only by default. Only with explicit approval, verbatimInputs lists named top-level sources whose full text may be saved in worker reports in read-only mode. Enable workspace-write only for authorized edits. Optional priority runs from 0 to 9 (highest). tokenBudget is a soft warning, zero disables it.',
       inputSchema: createInput,
       annotations: edit,
     },

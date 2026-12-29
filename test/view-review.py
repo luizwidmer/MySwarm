@@ -21,6 +21,12 @@ swarm = dict(id='fixture', title='Revisão São Paulo ' + 'x' * 90, workspace='C
              started=1, ended=2, status='done', askedAfter=0, result='Question?')],
              catalog=models, requiredFiles=['relatório.md'], supervisorWarning='Supervisor disconnected',
              usageSummary=dict(known=100, measured=1, missing=1, active=0, cached=10, planner=100, worker=0))
+swarm['runs'].append(dict(key='W1', kind='worker', role='Copy', task='Check', owns=[],
+                          started=2, ended=3, status='done', result='Final text', checks=['Checked accents'],
+                          caveats=['Preview <skipped>'], verbatimInput='texto.txt', model='Local transcript'))
+swarm['runs'].append(dict(key='W2', kind='worker', role='Check file', task='Inspect', owns=[],
+                          started=3, ended=4, status='done', result='Missing',
+                          inputStatus=[dict(name='lista.csv', state='missing')]))
 rows = [dict(id='fixture', title=swarm['title'], status='attention', slots=2, active=0, workers=0),
         dict(id='archived', title='Archived swarm', status='complete', slots=2, active=0, workers=0, archived=True)]
 manager = dict(models=models, defaults=[dict(tier=t, model='deep', effort='high') for t in tiers], routing=settings['routing'])
@@ -74,6 +80,23 @@ with sync_playwright() as pw:
     f.locator('#model-routine').select_option('')
     assert 'ultra' in f.locator('#eff-routine').locator('option').all_text_contents()
     assert 'Resolved:' in f.locator('#preview-routine').inner_text()
+    f.locator('[data-act="close"]').click()
+    f.locator('[data-act="summary"]').click()
+    assert 'W1 · Checked accents' in f.locator('dialog').inner_text()
+    assert 'W1 · Preview <skipped>' in f.locator('dialog').inner_text()
+    f.locator('[data-act="close"]').click()
+    f.locator('[data-act="reports"]').click()
+    f.locator('[data-run="W1"]').first.click()
+    assert 'No worker model call' in f.locator('dialog').inner_text()
+    assert 'Preview <skipped>' in f.locator('dialog').inner_text()
+    f.locator('[data-act="close"]').click()
+    f.locator('[data-act="reports"]').click()
+    f.locator('[data-run="W2"]').first.click()
+    assert 'lista.csv · missing' in f.locator('dialog').inner_text()
+    f.locator('[data-act="close"]').click()
+    f.locator('header [data-act="new"]').first.click()
+    f.locator('dialog summary').click()
+    assert f.locator('[name="verbatimInputs"]').is_visible()
     f.locator('[data-act="close"]').click()
     for width in (768, 375, 320):
         page.set_viewport_size(dict(width=width, height=800))

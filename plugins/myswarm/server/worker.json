@@ -8,6 +8,22 @@
         "blocked"
       ]
     },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 300
+      },
+      "maxItems": 4
+    },
+    "caveats": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 300
+      },
+      "maxItems": 4
+    },
     "summary": {
       "type": "string",
       "minLength": 1,
@@ -25,6 +41,8 @@
   },
   "required": [
     "status",
+    "checks",
+    "caveats",
     "summary",
     "artifacts"
   ],

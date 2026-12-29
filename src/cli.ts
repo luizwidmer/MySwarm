@@ -4,8 +4,8 @@ import { existsSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readUsage, type TokenUsage } from './usage.js';
-import { prompt } from './prompts.js';
-import { readInputs, exactNames, spellingIssue } from './inputs.js';
+import { plannerEvidence, prompt } from './prompts.js';
+import { inspectInputs, readInputs, exactNames, spellingIssue } from './inputs.js';
 import type { Launch } from './engine.js';
 import { event, type Swarm, type Run } from './domain.js';
 
@@ -58,10 +58,12 @@ export function environment() {
   ]);
   return Object.fromEntries(Object.entries(process.env).filter(([k]) => allowed.has(k.toUpperCase())));
 }
-export function cliArgs(s: Swarm, r: Run) {
+export function cliArgs(s: Swarm, r: Run, context?: ReturnType<typeof plannerEvidence>) {
   const write = r.kind === 'worker' && r.owns.length > 0 && s.access === 'workspace-write';
   const effort = r.kind === 'planner' ? r.plannerEffort : r.route?.effort;
-  const schema = fileURLToPath(new URL('./' + r.kind + '.json', import.meta.url));
+  const kind =
+    r.kind === 'planner' && !(context ?? plannerEvidence(s)).retrievable.length ? 'direct-planner' : r.kind;
+  const schema = fileURLToPath(new URL('./' + kind + '.json', import.meta.url));
   return [
     'exec',
     '--ignore-user-config',
@@ -117,16 +119,65 @@ export function prepareInputs(s: Swarm, r: Run): Record<string, string> {
   const sources = readInputs(s.workspace, s.goal, requested, (name, reason) => reasons.set(name, reason));
   r.attachedInputs = Object.keys(sources);
   r.skippedInputs = [...new Set(requested)].filter((name) => !Object.hasOwn(sources, name));
+  const status = inspectInputs(s.workspace, s.goal, [...(r.inspect ?? []), ...r.skippedInputs]);
+  if (status.length) r.inputStatus = status;
   for (const name of r.skippedInputs)
     event(s, r.key, `Skipped input ${name.slice(0, 255)} (${reasons.get(name) ?? 'input limit'}).`);
   return sources;
 }
 export function launcher(binary: string): Launch {
   return (s, r, done, progress) => {
+    if (r.kind === 'worker' && r.verbatimInput) {
+      const name = r.verbatimInput;
+      // Match the normal reservation lifecycle. A cancelled reservation must
+      // settle even when the engine never calls start().
+      let settled = false;
+      const complete = (output: object) => {
+        if (settled) return;
+        settled = true;
+        done({ output, tokens: 0 });
+      };
+      return {
+        stop: () => complete({}),
+        start: () => {
+          if (settled) return;
+          if (
+            s.access !== 'read-only' ||
+            s.orders.length ||
+            !s.verbatimInputs?.includes(name) ||
+            r.owns.length ||
+            r.inspect?.length ||
+            r.inputs?.length !== 1 ||
+            r.inputs[0] !== name
+          )
+            return complete({ status: 'blocked', summary: 'Transcript is not approved.', artifacts: [] });
+          let reason = 'unavailable';
+          const source = readInputs(s.workspace, s.goal, [name], (_, why) => {
+            reason = why;
+          })[name];
+          if (source === undefined || !source.trim() || source.length > 8000) {
+            const issue =
+              source === undefined ? reason : !source.trim() ? 'empty file' : 'over 8000 characters';
+            return complete({
+              status: 'blocked',
+              summary: 'Cannot transcribe ' + name + ' (' + issue + ').',
+              artifacts: [],
+            });
+          }
+          complete({
+            status: 'done',
+            summary: source,
+            artifacts: [],
+            checks: ['Copied the approved UTF-8 input without truncation.'],
+          });
+        },
+      };
+    }
+    const context = r.kind === 'planner' ? plannerEvidence(s) : undefined;
     const sources = prepareInputs(s, r);
-    const brief = prompt(s, r, sources);
+    const brief = prompt(s, r, sources, context);
     const names = exactNames(sources);
-    const child = spawn(binary, cliArgs(s, r), {
+    const child = spawn(binary, cliArgs(s, r, context), {
       cwd: s.workspace,
       env: environment(),
       stdio: 'pipe',

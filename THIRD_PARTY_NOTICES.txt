@@ -1,4 +1,4 @@
-MySwarm 0.1.7
+MySwarm 0.1.8
 Third-party notices for the bundled JavaScript libraries
 
 ======================================================================

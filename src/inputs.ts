@@ -1,4 +1,4 @@
-import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, realpathSync } from 'node:fs';
+import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative } from 'node:path';
 
 const maxBytes = 8 * 1024;
@@ -12,7 +12,7 @@ const credentialField =
   /(?:password|passwd|passphrase|secret(?:[_-]access)?(?:[_-]key)?|token|api[_-]?key|authorization)["']?[ \t]*(?:[:=,\t]|\r?\n)/i;
 const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
 
-function selected(goal: string, name: string) {
+export function eligibleInput(goal: string, name: string) {
   if (name.length > 255 || !plainName.test(name) || name.includes('..')) return false;
   if (device.test(name) || sensitive.test(name) || sensitivePart.test(name)) return false;
   // Only dots need escaping after the filename allowlist. A sentence may end after the extension.
@@ -22,13 +22,34 @@ function selected(goal: string, name: string) {
   return new RegExp(before + literal + after, 'u').test(goal);
 }
 
+export type InputStatus = { name: string; state: 'present' | 'missing' | 'unknown' };
+
+// Check directory entries only. A filtered input or an inaccessible workspace
+// is never evidence that a file was absent at dispatch.
+export function inspectInputs(workspace: string, goal: string, names: readonly string[]): InputStatus[] {
+  return [...new Set(names)].slice(0, 4).map((name): InputStatus => {
+    const unknown: InputStatus = { name, state: 'unknown' };
+    if (!isAbsolute(workspace) || !eligibleInput(goal, name)) return unknown;
+    try {
+      const path = join(workspace, name);
+      const file = lstatSync(path, { throwIfNoEntry: false });
+      if (!file) return statSync(workspace).isDirectory() ? { name, state: 'missing' } : unknown;
+      if (file.isFile() && file.nlink === 1 && relative(path, realpathSync.native(path)) === '')
+        return { name, state: 'present' };
+    } catch {
+      // A filesystem error does not settle an existence check.
+    }
+    return unknown;
+  });
+}
+
 export function readInputs(
   workspace: string,
   goal: string,
   requested: readonly string[],
   skipped?: (name: string, reason: string) => void,
 ): Record<string, string> {
-  return readText(workspace, goal, requested, maxBytes, (name) => selected(goal, name), skipped);
+  return readText(workspace, goal, requested, maxBytes, (name) => eligibleInput(goal, name), skipped);
 }
 function readText(
   workspace: string,
