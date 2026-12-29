@@ -1,6 +1,3 @@
-import { discover } from './catalog.js';
-import { codexBinary } from './cli.js';
-import { profiles } from './manager.js';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/server';
@@ -12,7 +9,7 @@ import {
 } from '@modelcontextprotocol/ext-apps/server';
 import { Store } from './store.js';
 import { command, create, createInput, id } from './domain.js';
-import { brief, conditional, dashboard, handoff, indexRow, issue, progress } from './controller.js';
+import { brief, conditional, dashboard, handoff, inspectManager, managerInput, indexRow, issue, progress } from './controller.js';
 
 const store = new Store();
 const uri = 'ui://myswarm/dashboard.html';
@@ -33,7 +30,7 @@ function snapshot(key?: string, compact = false, ifCurrent?: string) {
 }
 function server() {
   const mcp = new McpServer(
-    { name: 'myswarm', version: '0.1.8' },
+    { name: 'myswarm', version: '0.1.9' },
     { capabilities: { tools: {}, resources: {} } },
   );
   for (const name of ['myswarm_dashboard', 'myswarm_panel'] as const) {
@@ -118,15 +115,11 @@ function server() {
     {
       title: 'Inspect model manager',
       description:
-        'List standard local Codex models, supported reasoning efforts, automatic profiles and current workload routing rules. Does not start any turns.',
-      inputSchema: select,
+        'Inspect available models, reasoning levels, worker rules and the planner choice for the current state. Optionally preview one worker with role, task, workload and owns. Add id for saved settings and retry history. No turns or saved changes.',
+      inputSchema: managerInput,
       annotations: read,
     },
-    async ({ id }) => {
-      const models = await discover(codexBinary());
-      const routing = id ? store.state(id).settings.routing || {} : {};
-      return result({ models, routing, defaults: profiles(models) });
-    },
+    async (input) => result(await inspectManager(store, input)),
   );
   mcp.registerTool(
     'myswarm_create',

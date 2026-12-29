@@ -5,11 +5,8 @@ import { randomBytes, createHmac } from 'node:crypto';
 import { dirname } from 'node:path';
 import { spawn } from 'node:child_process';
 import { Store, dbPath } from './store.js';
-import { brief, conditional, dashboard, handoff, issue } from './controller.js';
+import { brief, conditional, dashboard, handoff, inspectManager, managerInput, issue } from './controller.js';
 import { create, createInput, command, id } from './domain.js';
-import { discover } from './catalog.js';
-import { codexBinary } from './cli.js';
-import { profiles } from './manager.js';
 import { z } from 'zod';
 
 const db = dbPath();
@@ -55,15 +52,8 @@ async function dispatch(path: string, input: unknown) {
       const request = z.object({ id, run: z.string().optional() }).strict().parse(input);
       return handoff(store, request.id, request.run);
     }
-    case '/api/manager': {
-      const { id } = select.parse(input);
-      const models = await discover(codexBinary());
-      return {
-        models,
-        defaults: profiles(models),
-        routing: id ? store.state(id).settings.routing || {} : {},
-      };
-    }
+    case '/api/manager':
+      return inspectManager(store, managerInput.parse(input));
     case '/api/create': {
       const s = create(createInput.parse(input));
       store.save(s);

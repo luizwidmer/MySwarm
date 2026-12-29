@@ -3,7 +3,9 @@ import { discover } from './catalog.js';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { codexBinary, environment } from './cli.js';
-import { active, event, type Command } from './domain.js';
+import { z } from 'zod';
+import { choosePlanner, profiles, route } from './manager.js';
+import { active, assignment, create, event, id, type Command } from './domain.js';
 import { dbPath, Store, indexRow } from './store.js';
 
 export { indexRow };
@@ -11,6 +13,29 @@ export { indexRow };
 async function loadCatalog() {
   const binary = codexBinary();
   return { binary, models: await discover(binary) };
+}
+
+// A read-only projection. No assignment is scheduled and no swarm is saved.
+// Project the active catalog for a saved run, with fresh choices for drafts.
+export const managerInput = z.object({
+  id: id.optional(),
+  preview: assignment.pick({ role: true, task: true, workload: true, owns: true, resolves: true }).optional(),
+}).strict();
+
+export async function inspectManager(store: Store, input: z.infer<typeof managerInput>, load = loadCatalog) {
+  const { models } = await load();
+  const saved = input.id ? store.get(input.id) : undefined;
+  const state = saved ?? create({title:'Preview', goal:'Preview', workspace:process.cwd()});
+  const current = { ...state, catalog: state.status === 'running' && state.catalog?.length ? state.catalog : models };
+  const result = { models, routing: state.settings.routing || {}, defaults: profiles(models) };
+  // Stale saved pins must not prevent the user opening the editor to fix them.
+  let planner;
+  try {
+    planner = choosePlanner(current);
+  } catch (error) {
+    planner = { reason: error instanceof Error ? error.message : 'Planner unavailable' };
+  }
+  return { ...result, planner, preview: input.preview ? route(current, input.preview) : undefined };
 }
 
 export async function issue(store: Store, c: Command & { mergeRouting?: boolean }, load = loadCatalog) {
@@ -156,6 +181,8 @@ export function handoff(store: Store, id: string, run?: string) {
       tokens: r.tokens,
       usage: r.usage,
       plannerReason: r.plannerReason,
+      plannerDemand: r.plannerDemand,
+      blocker: r.blocker,
       plannerEffort: r.plannerEffort,
       waitForBatch: r.waitForBatch,
       orderCount: r.orderCount,

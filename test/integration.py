@@ -74,6 +74,11 @@ def main():
             print('MCP tools',*[x['name'] for x in tools],flush=True)
             assert len(tools)==9
             assert len(c.tool('manager')['models'])==2
+            preview=c.tool('manager',preview=dict(role='Specialist',task='Apply one clear rule',owns=[],
+                workload=dict(difficulty='complex',reasoning='direct',verification='objective',
+                              visual=False,highImpact=False,retryOf='',reason='Known criterion')))
+            assert (preview['preview']['model'],preview['preview']['effort'])==('deep','low'),preview
+            assert preview['planner']['demand']['phase']=='Read-only dispatch'
             uri=c.rpc('resources/list',{})['resources'][0]['uri']
             html=c.rpc('resources/read',{'uri':uri})['contents'][0]['text']
             assert '<script>' in html and '<style>' in html and '<!--JS-->' not in html
@@ -134,6 +139,16 @@ def main():
             assert c.tool('dashboard',id=proof)['current']['id']==proof
             assert c.tool('status',id=proof)['current']['id']==proof
             print('PASS · UTF-8 worker input, no input copy in history, one final plan after steering',flush=True)
+            timing=c.tool('create',title='Dispatch',goal='Routing fixture',workspace=str(folder),slots=9)['id']
+            c.tool('command',id=timing,action='start')
+            recorded=c.wait(timing,lambda s:s['status'] in ('complete','attention'),seconds=30)
+            assert recorded['status']=='complete',recorded['summary']
+            trace=c.tool('report',id=timing)['runs']
+            assert [r['key'] for r in trace]==['P1','W1','P2','W2','P3','W3','P4']
+            assert [r['plannerEffort'] for r in trace[::2]]==['medium','medium','high','medium']
+            assert [r['route']['effort'] for r in trace[1::2]]==['low','low','medium']
+            assert [r.get('blocker') for r in trace[1::2]]==['input','verification',None]
+            print('PASS · resource retry, verification escalation, recovery and no speculative planner',flush=True)
         finally:
             if c.p.poll() is None:
                 c.tool('stop_all')

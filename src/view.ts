@@ -1,11 +1,11 @@
 import { App, applyDocumentTheme, applyHostStyleVariables } from '@modelcontextprotocol/ext-apps';
-import type { Run, Settings } from './domain.js';
+import type { Run, Settings, Assignment } from './domain.js';
 import { route } from './manager.js';
-import type { Model, Tier } from './manager.js';
+import type { Model, Tier, PlannerChoice } from './manager.js';
 import type { dashboard } from './controller.js';
 type Snapshot = ReturnType<typeof dashboard> & { tag?: string };
 const app = new App(
-  { name: 'MySwarm', version: '0.1.8' },
+  { name: 'MySwarm', version: '0.1.9' },
   { availableDisplayModes: ['fullscreen', 'inline'] },
 );
 const standalone =
@@ -298,13 +298,16 @@ function runDetails(r: Run) {
         esc(r.route.tier) +
         ' · ' +
         esc(r.route.effort) +
-        ' effort</p><p>' +
+        ' effort' +
+        (r.route.targetEffort && r.route.targetEffort !== r.route.effort ? ' · requested ' + esc(r.route.targetEffort) : '') +
+        '</p><p>' +
         esc(r.route.reason) +
         '</p>'
       : '') +
     reportNotes([r]) +
     (r.verbatimInput ? '<h3>Local transcript</h3><p>' + esc(r.verbatimInput) + ' · No worker model call</p>' : '') +
     (r.requestedReports?.length ? '<h3>Reports requested</h3><p>' + esc(r.requestedReports.join(', ')) + '</p>' : '') +
+    (r.blocker ? '<h3>Blocker type</h3><p>' + esc(r.blocker) + '</p>' : '') +
     (r.plannerReason ? '<h3>Planner routing</h3><p>' + esc(r.plannerReason) + ' · ' + esc(r.plannerEffort || 'automatic') + '</p>' : '') +
     (r.route?.runnerUp ? '<p>Runner-up: ' + esc(r.route.runnerUp) + ' · rule ' + esc(r.route.ruleVersion || 'unknown') + '</p>' : '') +
     (r.dependsOn?.length ? '<h3>Dependencies</h3><p>' + esc(r.dependsOn.join(', ')) + '</p>' : '') +
@@ -334,6 +337,7 @@ type Catalog = {
   models: Model[];
   defaults: { tier: Tier; model: string; effort: Model['efforts'][number] }[];
   routing: NonNullable<Settings['routing']>;
+  planner?: PlannerChoice;
 };
 let catalog: Catalog | undefined;
 function selectOverride(select: HTMLSelectElement, value?: string | null) {
@@ -344,24 +348,37 @@ function selectOverride(select: HTMLSelectElement, value?: string | null) {
 }
 function levels(tier: Tier, model: string, selected?: string | null) {
   if (!catalog) return;
-  const d = catalog.defaults.find((x) => x.tier === tier)!;
   const pick = catalog.models.find((m) => m.id === model);
   const available = model ? (pick?.efforts || []) : [...new Set(catalog.models.flatMap((m) => m.efforts))];
   const effort = el<HTMLSelectElement>('eff-' + tier);
   effort.innerHTML =
-    '<option value="">' +
-    (!model || pick?.efforts.includes(d.effort) ? 'Auto · ' + esc(d.effort) : 'Automatic') +
-    '</option>' +
+    '<option value="">Auto · varies by assignment</option>' +
     available.map((e) => '<option>' + esc(e) + '</option>').join('');
   selectOverride(effort, selected);
-  const preview = el('preview-' + tier);
-  if (preview && data.current) {
+}
+function previewRoutes() {
+  if (!catalog || !data.current) return;
+  const routing: Catalog['routing'] = {};
+  for (const {tier} of catalog.defaults) {
+    const model = el<HTMLSelectElement>('model-' + tier).value || null;
+    const effort = el<HTMLSelectElement>('eff-' + tier).value || null;
+    routing[tier] = { model, effort: effort as Model['efforts'][number] | null };
+  }
+  const state = { ...data.current, runs: [], catalog: catalog.models, settings: { ...data.current.settings, routing } };
+  type Work = Assignment['workload'];
+  const reasoning = el<HTMLSelectElement>('try-reasoning').value as Work['reasoning'];
+  const verification = el<HTMLSelectElement>('try-verification').value as Work['verification'];
+  for (const {tier} of catalog.defaults) {
+    const preview = el('preview-' + tier);
     try {
-      const rules = { ...data.current.settings.routing, [tier]: { model: model || null, effort: effort.value || null } };
-      const state = { ...data.current, runs: [], catalog: catalog.models, settings: { ...data.current.settings, routing: rules } };
-      const sample = (visual: boolean) => route(state, { role: 'Preview', task: 'Preview', owns: [], workload: { difficulty: tier, visual, highImpact: false, retryOf: '', reason: 'Preview' } });
+      const sample = (visual: boolean) => route(state, {
+        role: 'Preview', task: 'Preview', owns: [],
+        workload: { difficulty: tier, reasoning: reasoning || undefined, verification: verification || undefined,
+          visual, highImpact: false, retryOf: '', reason: 'Preview' },
+      });
       const normal = sample(false), visual = sample(true);
-      preview.textContent = `Resolved: ${normal.model} / ${normal.effort} · visual ${visual.model} / ${visual.effort}`;
+      const promotion = normal.tier !== tier ? ' · raised to ' + normal.tier : '';
+      preview.textContent = 'Resolved: ' + normal.model + ' / ' + normal.effort + promotion + ' · visual ' + visual.model + ' / ' + visual.effort;
     } catch { preview.textContent = 'Unavailable combination. Choose a compatible model and effort.'; }
   }
 }
@@ -399,7 +416,10 @@ async function showManager(s: NonNullable<Snapshot['current']>) {
     modal(
       'manager',
       'Model manager',
-      '<p>The planner describes the work. Automatic routing accounts for visual tasks, edit scope, impact and failed attempts.</p>' +
+      (info.planner ? '<p><b>Planner at this stage</b> · ' + esc(info.planner.model || 'Default') + ' / ' + esc(info.planner.effort || 'Automatic') + '<br>' + esc(info.planner.reason) + '</p>' : '') +
+        '<details><summary>Try a read-only assignment</summary><small>Compare all four tiers below. These examples start no work and do not change your rules.</small>' +
+        '<div class="pair"><label>Reasoning<select id="try-reasoning"><option value="">Tier default</option><option value="direct">Direct</option><option value="sequential">Sequential</option><option value="coupled">Interacting constraints</option><option value="exploratory">Exploratory</option></select></label>' +
+        '<label>Verification<select id="try-verification"><option value="">Unspecified</option><option value="objective">Objective</option><option value="judgment">Judgment</option><option value="limited">Limited evidence</option></select></label></div></details>' +
         fields +
         '<small>Changes apply to new assignments. Active workers keep their original settings.</small>',
       'Save rules',
@@ -408,9 +428,15 @@ async function showManager(s: NonNullable<Snapshot['current']>) {
       const m = el<HTMLSelectElement>('model-' + tier);
       selectOverride(m, info.routing[tier]?.model);
       levels(tier, m.value, info.routing[tier]?.effort);
-      m.onchange = () => levels(tier, m.value, el<HTMLSelectElement>('eff-' + tier).value);
-      el<HTMLSelectElement>('eff-' + tier).onchange = (event) => levels(tier, m.value, (event.target as HTMLSelectElement).value);
+      m.onchange = () => {
+        levels(tier, m.value, el<HTMLSelectElement>('eff-' + tier).value);
+        previewRoutes();
+      };
+      el<HTMLSelectElement>('eff-' + tier).onchange = previewRoutes;
     }
+    el('try-reasoning').onchange = previewRoutes;
+    el('try-verification').onchange = previewRoutes;
+    previewRoutes();
   } catch (e) {
     if (current()) error(e);
   }

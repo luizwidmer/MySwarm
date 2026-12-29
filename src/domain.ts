@@ -16,6 +16,7 @@ import {
   workload,
   route,
   type Route,
+  type PlannerChoice,
   type Model,
 } from './manager.js';
 import {
@@ -92,7 +93,7 @@ export const command = z
     globalLimit: z.number().int().nonnegative().optional(),
   })
   .strict();
-const assignment = z
+export const assignment = z
   .object({
     role: resultText(64),
     task: message,
@@ -128,6 +129,7 @@ const annotations = z
 export const report = z
   .object({
     status: z.enum(['done', 'blocked']),
+    blocker: z.enum(['none', 'input', 'access', 'tool', 'reasoning', 'verification', 'other']).optional(),
     checks: annotations,
     caveats: annotations,
     summary: resultText(8000),
@@ -152,6 +154,7 @@ export type Run = {
   inspect?: string[];
   inputStatus?: InputStatus[];
   verbatimInput?: string;
+  blocker?: Exclude<z.infer<typeof report>['blocker'], 'none'> | 'runtime';
   checks?: string[];
   caveats?: string[];
   requestedReports?: string[];
@@ -162,6 +165,7 @@ export type Run = {
   resolves?: string[];
   plannerEffort?: string;
   plannerReason?: string;
+  plannerDemand?: PlannerChoice['demand'];
   slotLimit?: number;
   model?: string;
   activity: string;
@@ -533,6 +537,7 @@ export function begin(s: Swarm, a?: Assignment, decision?: Route): Run {
     ...(planner && {
       plannerEffort: planner.effort,
       plannerReason: planner.reason,
+      plannerDemand: planner.demand,
       slotLimit: s.settings.slots,
     }),
     ...(a && {
@@ -566,8 +571,9 @@ function dispatch(s: Swarm, batch: Assignment[], limit: number) {
   } else {
     delete s.pendingAssignments;
     delete s.capacityWait;
-    s.wake =
-      !s.waitForBatch && workers(s).length < s.settings.slots && count(s, 'worker') < s.settings.maxWorkers;
+    // Capacity alone supplies no new information. With early refill enabled,
+    // the first worker return wakes the planner. Steering can still preempt.
+    s.wake = false;
   }
 }
 
@@ -620,7 +626,7 @@ function warnBudget(s: Swarm, latest?: Run) {
     );
 }
 
-export type Outcome = { output?: unknown; error?: string; tokens?: number; usage?: TokenUsage };
+export type Outcome = { output?: unknown; error?: string; blocker?: Run['blocker']; tokens?: number; usage?: TokenUsage };
 export function finish(s: Swarm, r: Run, out: Outcome) {
   if (r.ended) return;
   r.ended = Date.now();
@@ -645,9 +651,13 @@ export function finish(s: Swarm, r: Run, out: Outcome) {
         if (w.checks?.length) r.checks = w.checks;
         if (w.caveats?.length) r.caveats = w.caveats;
         r.status = w.status;
+        if (w.status === 'blocked') {
+          r.blocker = w.blocker && w.blocker !== 'none' ? w.blocker : 'other';
+        }
         const issue = !r.verbatimInput && calculationIssue(r.checks);
         if (issue) {
           r.status = 'blocked';
+          r.blocker = 'verification';
           r.result = bounded(issue + '\nReported summary: ' + r.result, 8000);
         }
       } else {
@@ -711,6 +721,7 @@ export function finish(s: Swarm, r: Run, out: Outcome) {
       }
     } catch (e) {
       r.status = 'failed';
+      if (r.kind === 'worker') r.blocker = out.blocker ?? (out.error ? 'other' : 'verification');
       const issue = errorText(e);
       r.result =
         typeof raw?.summary === 'string' && raw.summary.trim()

@@ -8,6 +8,18 @@
         "blocked"
       ]
     },
+    "blocker": {
+      "type": "string",
+      "enum": [
+        "none",
+        "input",
+        "access",
+        "tool",
+        "reasoning",
+        "verification",
+        "other"
+      ]
+    },
     "checks": {
       "type": "array",
       "items": {
@@ -41,6 +53,7 @@
   },
   "required": [
     "status",
+    "blocker",
     "checks",
     "caveats",
     "summary",

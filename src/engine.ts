@@ -74,7 +74,7 @@ export class Engine {
               if (job.start) staged.set(r.key, job);
               r.pid = job.pid;
             } catch (e) {
-              this.outcomes.set(r.key, { error: String(e) });
+              this.outcomes.set(r.key, { error: String(e), blocker: 'runtime' });
             }
             dirty = true;
           }

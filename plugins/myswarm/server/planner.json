@@ -53,6 +53,23 @@
                   "critical"
                 ]
               },
+              "reasoning": {
+                "type": "string",
+                "enum": [
+                  "direct",
+                  "sequential",
+                  "coupled",
+                  "exploratory"
+                ]
+              },
+              "verification": {
+                "type": "string",
+                "enum": [
+                  "objective",
+                  "judgment",
+                  "limited"
+                ]
+              },
               "visual": {
                 "type": "boolean"
               },
@@ -71,6 +88,8 @@
             },
             "required": [
               "difficulty",
+              "reasoning",
+              "verification",
               "visual",
               "highImpact",
               "retryOf",

@@ -337,7 +337,9 @@ test('a queued refill with no spare grant never starts a speculative planner', (
   tick('P1', decision('assign', { assignments: [task('A')], waitForBatch: false }));
   store.grant = () => 1;
   const only = tick();
-  assert.equal(only.capacityWait, true);
+  assert.equal(only.wake, false);
+  assert.ok(!only.capacityWait);
+  assert.ok(!only.pendingAssignments);
   assert.deepEqual(started, ['P1', 'W1']);
   tick('W1', done());
   assert.deepEqual(started, ['P1', 'W1', 'P2']);

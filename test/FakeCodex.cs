@@ -24,7 +24,28 @@ class Fixture {
         || !args.Contains("--ignore-user-config") || !args.Contains("read-only")) Environment.Exit(2);
     Send(new {type="turn.started"});
     object result;
-    if(args.Any(a => a.EndsWith("planner.json"))) {
+    bool planner=args.Any(a => a.EndsWith("planner.json"));
+    if(prompt.Contains("Routing fixture")) {
+      bool recovered=prompt.Contains("Verified result");
+      bool mismatch=prompt.Contains("Simulated discrepancy");
+      bool missing=prompt.Contains("Missing resource");
+      bool retry=prompt.Contains("Replacement read");
+      bool repair=prompt.Contains("Reconcile evidence");
+      string target=planner?(mismatch && !recovered?"high":"medium"):(repair?"medium":"low");
+      if(!args.Contains("model_reasoning_effort=\""+target+"\"")) Environment.Exit(8);
+      if(planner) {
+        if(recovered) result=new {action="complete",summary="Reviewed",assignments=new object[0]};
+        else result=new {action="assign",waitForBatch=false,summary="Dispatch",
+          assignments=new[]{new {role="Verifier",owns=new string[0],
+            task=mismatch?"Reconcile evidence":missing?"Replacement read":"First read",
+            workload=new {difficulty="routine",reasoning="direct",verification="objective",visual=false,highImpact=false,
+                          reason="One comparison",retryOf=mismatch?"W2":missing?"W1":""}}}};
+      } else {
+        if(!repair && !args.Contains("swift")) Environment.Exit(9);
+        result=new {status=repair?"done":"blocked",blocker=repair?"none":retry?"verification":"input",
+          summary=repair?"Verified result":retry?"Simulated discrepancy":"Missing resource",artifacts=new string[0]};
+      }
+    } else if(planner) {
       if(prompt.Contains("Proof fixture")) {
         if(prompt.Contains("Reviewed the draft") && prompt.Contains("Use the update"))
           result=new {action="complete",summary="Verified updated brief",assignments=new object[0]};

@@ -49,7 +49,7 @@ chat and pick up the same swarm. The local supervisor keeps active work running.
    and can wait for an earlier result before starting a dependent task.
    A single worker can own a change that needs to stay together.
 3. **The model manager routes work that needs a model.** It uses the
-   task's difficulty, visual requirements, write scope and retry history.
+   skills required, reasoning steps, available checks and prior outcomes.
 4. **Workers run their assignments.** Each worker reports what it checked,
    which files it changed and anything it could not finish.
 5. **The planner reviews the reports.** It can request missing evidence,
@@ -116,24 +116,48 @@ instructions for per-file boundaries. Stopping a worker leaves any edits in plac
 
 ### Model routing
 
-Open **Routing** to [preview the available choices](docs/routing.png).
-Set the model, the effort or both for a workload. Automatic routing uses the
-models and reasoning levels available to your account at start or resume.
+Open **Routing** and expand **Try a read-only assignment**. Choose the kind
+of reasoning and how the result can be checked. Each row shows the model
+and effort MySwarm would select for ordinary and visual work. Trying a
+combination starts no work and saves no settings.
 
-| Workload | Example | Target effort |
+**Model capability and reasoning effort are separate decisions.** A specialist
+may need only one step to check an answer. A general-purpose worker may need
+high effort to reconcile several constraints. The planner rates each assignment
+separately. The manager checks those ratings against the available models and
+their supported reasoning levels.
+
+| Reasoning | What the worker has to do | Initial effort |
 | --- | --- | --- |
-| Routine | Check formatting or extract a value | Low |
-| Standard | Draft a section or edit one module | Medium |
-| Complex | Reconcile conflicting reports across files | High |
-| Critical | Resolve a difficult cross-system decision | Extra high |
+| Direct | Apply a known rule | Low |
+| Sequential | Carry out several ordered steps | Medium |
+| Coupled | Resolve constraints that affect one another | High |
+| Exploratory | Weigh competing explanations | High |
 
-Writes start at Standard. High-impact work and assignments covering five or
-more writable paths start at Complex. Retrying a blocked or failed assignment
-can raise the tier. Open a run to see why the manager chose a model.
+An objective check can keep a direct task at low effort. Qualitative judgment
+requires at least Standard capability and medium effort. Limited evidence
+raises the target to high. Visual work favors models whose catalog description
+mentions visual skills. Writes start at Standard. High impact or five or more
+owned paths require at least Complex capability and high effort. Critical work
+with coupled or exploratory reasoning targets extra high.
 
-The planner has its own settings. Adaptive mode uses Standard for read-only
-dispatch with one or two slots and Complex for writes, larger teams, revisions,
-blockers and synthesis. Running turns keep the selections they started with.
+You can pin a model, an effort or both for each tier. Pins take precedence
+over automatic choices. An unsupported pair requires a settings change.
+Open a run to compare the assignment, reasoning target, selected model,
+actual effort and reason. A running turn keeps its original settings.
+
+**When the planner runs** depends on the work in progress.
+
+- Initial dispatch uses medium effort. Write access raises the capability
+  target for allocating ownership. Spare slots alone never trigger another
+  turn. The planner can refill slots after a result or wait for the batch.
+- A missing input, unavailable tool, access restriction or runtime interruption
+  calls for changed conditions. Those blockers alone do not promote retries.
+  A failed check or reasoning problem raises the retry target. The planner
+  considers all unresolved blockers, including ones from earlier batches.
+- A single direct, read-only report with a reported objective check can use
+  low effort at handoff. Interdependent reports, new instructions that affect
+  prior work and unresolved quality problems call for deeper review.
 
 ### Limits and token usage
 
@@ -245,7 +269,7 @@ Closing the tab leaves the helper running.
 | `myswarm_remember` | Save the dashboard selection from the panel. |
 | `myswarm_create` | Save a brief and optional `requiredFiles` relative to the workspace. |
 | `myswarm_command` | Start, steer, pause, stop, interrupt, configure, repair, limit, accept, archive or restore. |
-| `myswarm_manager` | Inspect the live catalog and routing rules. |
+| `myswarm_manager` | Inspect models, planner selection and routing rules. Supply `preview` to evaluate a worker assignment without dispatch. |
 | `myswarm_status` | Poll with `compact: true` for a summary without run history. |
 | `myswarm_report` | Read a handoff or select a run key for its stored report. |
 | `myswarm_stop_all` | Pause unfinished swarms and interrupt active turns. |

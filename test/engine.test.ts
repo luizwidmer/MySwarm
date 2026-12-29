@@ -100,8 +100,8 @@ test('rollback prevents a worker from receiving its prompt before PID persistenc
   };
   assert.throws(() => engine.tick(), /Injected save error/);
   assert.deepEqual(started, []);
-  // One spare slot also stages the refill planner. Neither may receive a prompt.
-  assert.deepEqual(stopped, ['W1', 'P2']);
+  // The reservation is rolled back before delivery. No speculative planner was staged.
+  assert.deepEqual(stopped, ['W1']);
   assert.equal(f.get().runs.length, 1);
   f.store.close();
 });

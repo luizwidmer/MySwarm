@@ -150,7 +150,7 @@ export function launcher(binary: string): Launch {
             r.inputs?.length !== 1 ||
             r.inputs[0] !== name
           )
-            return complete({ status: 'blocked', summary: 'Transcript is not approved.', artifacts: [] });
+            return complete({ status: 'blocked', blocker: 'access', summary: 'Transcript is not approved.', artifacts: [] });
           let reason = 'unavailable';
           const source = readInputs(s.workspace, s.goal, [name], (_, why) => {
             reason = why;
@@ -160,6 +160,7 @@ export function launcher(binary: string): Launch {
               source === undefined ? reason : !source.trim() ? 'empty file' : 'over 8000 characters';
             return complete({
               status: 'blocked',
+              blocker: 'input',
               summary: 'Cannot transcribe ' + name + ' (' + issue + ').',
               artifacts: [],
             });
@@ -246,7 +247,7 @@ export function launcher(binary: string): Launch {
         const detail = (error || stderr || 'Codex exited with status ' + code)
           .replace(/(?:Bearer\s+|sk-)[^\s]+/gi, '[redacted]')
           .slice(-800);
-        done({ error: detail, ...stats });
+        done({ error: detail, blocker: 'runtime', ...stats });
         return;
       }
       try {
@@ -255,13 +256,14 @@ export function launcher(binary: string): Launch {
           const issue = spellingIssue(s.workspace, r.owns, names);
           if (issue) {
             output.status = 'blocked';
+            output.blocker = 'verification';
             // The domain applies the same bounded recovery and marker as for other long reports.
             output.summary = issue + ' Worker reported: ' + String(output.summary);
           }
         }
         done({ output, ...stats });
       } catch {
-        done({ error: 'Codex returned no valid structured final response.', ...stats });
+        done({ error: 'Codex returned no valid structured final response.', blocker: 'verification', ...stats });
       }
     });
     // codex exec reads its assignment only from stdin. Do not send the

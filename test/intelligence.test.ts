@@ -99,13 +99,13 @@ test('planner switches from dispatch to synthesis, honors independent pins and p
   const synthesis = begin(s);
   assert.match(synthesis.plannerReason!, /synthesis/i);
   assert.equal(synthesis.model, 'deep');
-  assert.equal(synthesis.plannerEffort, 'high');
+  assert.equal(synthesis.plannerEffort, 'medium');
   s.settings.plannerModel = 'swift';
   assert.equal(choosePlanner(s).effort, 'medium');
   s.settings.plannerEffort = 'low';
   assert.equal(choosePlanner(s).model, 'swift');
   assert.equal(choosePlanner(s).effort, 'low');
-  assert.ok(cliArgs(s, synthesis).includes('model_reasoning_effort="high"'));
+  assert.ok(cliArgs(s, synthesis).includes('model_reasoning_effort="medium"'));
   s.settings.plannerEffort = 'high';
   assert.throws(() => validateSettings(s), /Planner effort unavailable/);
   s.settings.plannerModel = null;
@@ -193,13 +193,16 @@ test('five-worker synthesis retains decisions and orders, then retrieves full st
   assert.match(s.runs.at(-1)!.plannerReason!, /Evidence synthesis/);
 });
 
-test('coordination and workspace writes use capable dispatch while small read-only batches can use standard', () => {
+test('spare capacity does not raise planner effort and write ownership raises capability separately', () => {
   const s = swarm();
-  assert.equal(choosePlanner(s).effort, 'high');
+  const initial = choosePlanner(s);
+  assert.equal(initial.demand?.tier, 'standard');
+  assert.equal(initial.effort, 'medium');
   s.settings.slots = 1;
-  assert.equal(choosePlanner(s).effort, 'medium');
+  assert.deepEqual(choosePlanner(s), initial);
   s.access = 'workspace-write';
-  assert.equal(choosePlanner(s).effort, 'high');
+  assert.equal(choosePlanner(s).demand?.tier, 'complex');
+  assert.equal(choosePlanner(s).effort, 'medium');
   const text = prompt(s, begin(s));
   assert.match(text, /action assign.*supervisor runs them/i);
   assert.match(text, /Delegate local file reads.*workspace-write.*before a worker checks/);
