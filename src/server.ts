@@ -30,7 +30,7 @@ function snapshot(key?: string, compact = false, ifCurrent?: string) {
 }
 function server() {
   const mcp = new McpServer(
-    { name: 'myswarm', version: '0.1.9' },
+    { name: 'myswarm', version: '0.1.10' },
     { capabilities: { tools: {}, resources: {} } },
   );
   for (const name of ['myswarm_dashboard', 'myswarm_panel'] as const) {
@@ -115,7 +115,7 @@ function server() {
     {
       title: 'Inspect model manager',
       description:
-        'Inspect available models, reasoning levels, worker rules and the planner choice for the current state. Optionally preview one worker with role, task, workload and owns. Add id for saved settings and retry history. No turns or saved changes.',
+        'Inspect models, base profiles, calibrated pairs, worker rules and the planner choice for the current state. Optionally preview one worker with role, task, workload and owns. Add id for saved settings and retry history. No turns or saved changes.',
       inputSchema: managerInput,
       annotations: read,
     },

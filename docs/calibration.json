@@ -1,0 +1,274 @@
+{
+  "description": "Each paired observation contains strict pass, wall time in milliseconds and total reported tokens including cached input. Null indicates unavailable usage.",
+  "source": "0.1.9",
+  "arms": {
+    "AH": "gpt-6.3-astra / high",
+    "AM": "gpt-6.3-astra / medium",
+    "LL": "gpt-6-luna / low",
+    "LM": "gpt-6-luna / medium",
+    "SH": "gpt-6.2-sol / high",
+    "SL": "gpt-6.2-sol / low",
+    "SM": "gpt-6.2-sol / medium"
+  },
+  "groups": {
+    "direct": {
+      "baseline": "LL",
+      "fit": [
+        {
+          "id": "FD1",
+          "observations": {
+            "LL": [false, 4857, 13715],
+            "LM": [true, 6374, 13807],
+            "SL": [true, 5514, 15479],
+            "SM": [true, 5785, 15488]
+          }
+        },
+        {
+          "id": "FD2",
+          "observations": {
+            "LL": [false, 4859, 13677],
+            "LM": [true, 7357, 13828],
+            "SL": [true, 5573, 15470],
+            "SM": [true, 6303, 15489]
+          }
+        },
+        {
+          "id": "FD3",
+          "observations": {
+            "LL": [false, 5032, 13714],
+            "LM": [false, 8449, 13896],
+            "SL": [true, 5602, 15489],
+            "SM": [true, 7719, 15587]
+          }
+        },
+        {
+          "id": "FD4",
+          "observations": {
+            "LL": [true, 5497, 13728],
+            "LM": [true, 6967, 13813],
+            "SL": [true, 5829, 15493],
+            "SM": [true, 6923, 15553]
+          }
+        }
+      ],
+      "hold": [
+        {
+          "id": "HD1",
+          "observations": {
+            "LL": [false, 4957, 13699],
+            "SL": [true, 5942, 15463]
+          }
+        },
+        {
+          "id": "HD2",
+          "observations": {
+            "LL": [true, 4882, 13682],
+            "SL": [true, 6349, 15456]
+          }
+        },
+        {
+          "id": "HD3",
+          "observations": {
+            "LL": [false, 4538, 13674],
+            "SL": [true, 4866, 15446]
+          }
+        }
+      ]
+    },
+    "ordered": {
+      "baseline": "LM",
+      "fit": [
+        {
+          "id": "FO1",
+          "observations": {
+            "LL": [false, 7787, 13787],
+            "LM": [false, 8704, 13934],
+            "SL": [true, 8129, 15644],
+            "SM": [true, 9942, 15734]
+          }
+        },
+        {
+          "id": "FO2",
+          "observations": {
+            "LL": [false, 4407, 13699],
+            "LM": [true, 8404, 13922],
+            "SL": [true, 6354, 15531],
+            "SM": [true, 7857, 15595]
+          }
+        },
+        {
+          "id": "FO3",
+          "observations": {
+            "LL": [true, 4578, 13781],
+            "LM": [true, 12472, 13931],
+            "SL": [true, 6121, 15588],
+            "SM": [true, 6491, 15617]
+          }
+        },
+        {
+          "id": "FO4",
+          "observations": {
+            "LL": [false, 5476, 13745],
+            "LM": [true, 16313, 14332],
+            "SL": [true, 8969, 15643],
+            "SM": [true, 19480, 15737]
+          }
+        },
+        {
+          "id": "FO5",
+          "observations": {
+            "LL": [false, 5923, 13780],
+            "LM": [true, 10542, 14049],
+            "SL": [true, 10370, 15731],
+            "SM": [true, 11739, 15803]
+          }
+        },
+        {
+          "id": "FO6",
+          "observations": {
+            "LL": [false, 8294, 13892],
+            "LM": [false, 5499, 13753],
+            "SL": [true, 10081, 15716],
+            "SM": [true, 10574, 15740]
+          }
+        }
+      ],
+      "hold": [
+        {
+          "id": "HO1",
+          "observations": {
+            "LM": [true, 9857, 13991],
+            "SL": [true, 10138, 15628]
+          }
+        },
+        {
+          "id": "HO2",
+          "observations": {
+            "LM": [true, 7684, 13918],
+            "SL": [true, 7146, 15603]
+          }
+        },
+        {
+          "id": "HO3",
+          "observations": {
+            "LM": [false, 9285, 13967],
+            "SL": [true, 9488, 15692]
+          }
+        },
+        {
+          "id": "HO4",
+          "observations": {
+            "LM": [true, 9461, 13914],
+            "SL": [true, 7964, 15568]
+          }
+        }
+      ]
+    },
+    "coupled": {
+      "baseline": "AH",
+      "fit": [
+        {
+          "id": "FC1",
+          "observations": {
+            "SM": [true, 33233, 16004],
+            "SH": [true, 33971, 16045],
+            "AM": [true, 9012, 13661],
+            "AH": [true, 12541, 13856]
+          }
+        },
+        {
+          "id": "FC2",
+          "observations": {
+            "SM": [true, 11542, 15795],
+            "SH": [true, 13108, 15898],
+            "AM": [true, 8556, 13613],
+            "AH": [true, 15776, 13699]
+          }
+        },
+        {
+          "id": "FC3",
+          "observations": {
+            "SM": [true, 11396, 15728],
+            "SH": [true, 13260, 15820],
+            "AM": [true, 7732, 13555],
+            "AH": [true, 9461, 13605]
+          }
+        },
+        {
+          "id": "FC4",
+          "observations": {
+            "SM": [true, 10669, 15751],
+            "SH": [true, 16635, 16056],
+            "AM": [true, 7321, 13545],
+            "AH": [true, 9178, 13626]
+          }
+        }
+      ],
+      "hold": [
+        {
+          "id": "HC1",
+          "observations": {
+            "AH": [true, 9741, 13644],
+            "AM": [true, 8756, 13582]
+          }
+        },
+        {
+          "id": "HC2",
+          "observations": {
+            "AH": [true, 7939, 13575],
+            "AM": [true, 7312, 13528]
+          }
+        },
+        {
+          "id": "HC3",
+          "observations": {
+            "AH": [true, 9064, 13673],
+            "AM": [true, 7208, 13581]
+          }
+        }
+      ]
+    },
+    "planner": {
+      "baseline": "SM",
+      "fit": [
+        {
+          "id": "FP1",
+          "observations": {
+            "SM": [false, 5776, 15488],
+            "SH": [false, 5507, 15510],
+            "AM": [false, 6460, 13309],
+            "AH": [true, 5843, 13328]
+          }
+        },
+        {
+          "id": "FP2",
+          "observations": {
+            "SM": [true, 5859, 15485],
+            "SH": [true, 5923, 15504],
+            "AM": [false, 10392, 13496],
+            "AH": [true, 8927, 13402]
+          }
+        },
+        {
+          "id": "FP3",
+          "observations": {
+            "SM": [true, 5542, 15556],
+            "SH": [true, 6969, 15578],
+            "AM": [true, 6123, 13363],
+            "AH": [true, 6093, 13405]
+          }
+        },
+        {
+          "id": "FP4",
+          "observations": {
+            "SM": [true, 14260, 15558],
+            "SH": [true, 6582, 15570],
+            "AM": [true, 5452, 13352],
+            "AH": [true, 5650, 13364]
+          }
+        }
+      ],
+      "hold": []
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "myswarm",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "Central chat directs a planner that assigns, supervises and combines local Codex worker tasks.",
   "author": {
     "name": "Luiz Widmer"

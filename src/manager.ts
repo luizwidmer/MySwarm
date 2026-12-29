@@ -1,3 +1,4 @@
+import { calibratedWorker, calibrationReason } from './calibration.js';
 import { constrained, unresolved } from './blockers.js';
 import { plannerDemand, type PlannerDemand } from './planner.js';
 import { z } from 'zod';
@@ -48,6 +49,7 @@ export type Route = {
   runnerUp?: string;
   ruleVersion?: string;
   targetEffort?: Effort;
+  calibration?: NonNullable<ReturnType<typeof calibratedWorker>>;
   workload: z.infer<typeof workload>;
 };
 export function catalogFrom(data: unknown): Model[] {
@@ -296,15 +298,28 @@ export function route(s: Swarm, a: Assignment): Route {
   const tier = tiers[rank];
   const rule = s.settings.routing?.[tier];
   const { basis, ...choice } = select(s.catalog || [], tier, w.visual, s.settings.routing || {}, demand);
-  if (rule?.model || rule?.effort) causes.push('Custom routing rule');
-  if (!rule?.effort && choice.effort !== demand) causes.push('Nearest supported effort');
-  causes.push(basis);
+  const calibration = retry ? undefined : calibratedWorker(s, a, tier, choice);
+  if (calibration) {
+    causes.push(calibrationReason(calibration));
+  } else {
+    if (rule?.model || rule?.effort) causes.push('Custom routing rule');
+    if (!rule?.effort && choice.effort !== demand) causes.push('Nearest supported effort');
+    causes.push(basis);
+  }
   return {
     ...choice,
     tier,
     targetEffort: demand,
+    ...(calibration && {
+      model: calibration.selected.model,
+      effort: calibration.selected.effort,
+      targetEffort: calibration.selected.effort,
+      runnerUp:
+        calibration.original.model === calibration.selected.model ? undefined : calibration.original.model,
+      calibration,
+    }),
     workload: recorded,
     reason: causes.join(' · '),
-    ruleVersion: '0.1.9',
+    ruleVersion: '0.1.10',
   };
 }

@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { codexBinary, environment } from './cli.js';
 import { z } from 'zod';
+import { comparisons } from './calibration.js';
 import { choosePlanner, profiles, route } from './manager.js';
 import { active, assignment, create, event, id, type Command } from './domain.js';
 import { dbPath, Store, indexRow } from './store.js';
@@ -27,7 +28,12 @@ export async function inspectManager(store: Store, input: z.infer<typeof manager
   const saved = input.id ? store.get(input.id) : undefined;
   const state = saved ?? create({title:'Preview', goal:'Preview', workspace:process.cwd()});
   const current = { ...state, catalog: state.status === 'running' && state.catalog?.length ? state.catalog : models };
-  const result = { models, routing: state.settings.routing || {}, defaults: profiles(models) };
+  const result = {
+    models, routing: state.settings.routing || {}, defaults: profiles(models),
+    calibration: comparisons.filter(c => [c.original, c.selected].every(
+      pair => current.catalog.some(m => m.id === pair.model && m.efforts.includes(pair.effort)),
+    )),
+  };
   // Stale saved pins must not prevent the user opening the editor to fix them.
   let planner;
   try {

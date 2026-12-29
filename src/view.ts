@@ -5,7 +5,7 @@ import type { Model, Tier, PlannerChoice } from './manager.js';
 import type { dashboard } from './controller.js';
 type Snapshot = ReturnType<typeof dashboard> & { tag?: string };
 const app = new App(
-  { name: 'MySwarm', version: '0.1.9' },
+  { name: 'MySwarm', version: '0.1.10' },
   { availableDisplayModes: ['fullscreen', 'inline'] },
 );
 const standalone =
@@ -309,6 +309,7 @@ function runDetails(r: Run) {
     (r.requestedReports?.length ? '<h3>Reports requested</h3><p>' + esc(r.requestedReports.join(', ')) + '</p>' : '') +
     (r.blocker ? '<h3>Blocker type</h3><p>' + esc(r.blocker) + '</p>' : '') +
     (r.plannerReason ? '<h3>Planner routing</h3><p>' + esc(r.plannerReason) + ' · ' + esc(r.plannerEffort || 'automatic') + '</p>' : '') +
+    (r.route?.calibration ? '<h3>Calibrated selection</h3><p>Original setting · ' + esc(r.route.calibration.original.model) + ' / ' + esc(r.route.calibration.original.effort) + '</p>' : '') +
     (r.route?.runnerUp ? '<p>Runner-up: ' + esc(r.route.runnerUp) + ' · rule ' + esc(r.route.ruleVersion || 'unknown') + '</p>' : '') +
     (r.dependsOn?.length ? '<h3>Dependencies</h3><p>' + esc(r.dependsOn.join(', ')) + '</p>' : '') +
     (r.resolves?.length ? '<h3>Resolves</h3><p>' + esc(r.resolves.join(', ')) + '</p>' : '') +
@@ -378,7 +379,8 @@ function previewRoutes() {
       });
       const normal = sample(false), visual = sample(true);
       const promotion = normal.tier !== tier ? ' · raised to ' + normal.tier : '';
-      preview.textContent = 'Resolved: ' + normal.model + ' / ' + normal.effort + promotion + ' · visual ' + visual.model + ' / ' + visual.effort;
+      const measured = normal.calibration ? ' · calibrated' : '';
+      preview.textContent = 'Resolved: ' + normal.model + ' / ' + normal.effort + promotion + measured + ' · visual ' + visual.model + ' / ' + visual.effort;
     } catch { preview.textContent = 'Unavailable combination. Choose a compatible model and effort.'; }
   }
 }
@@ -401,7 +403,7 @@ async function showManager(s: NonNullable<Snapshot['current']>) {
           tier +
           '" id="model-' +
           tier +
-          '"><option value="">Auto · ' +
+          '"><option value="">Auto · base ' +
           esc(pick?.label) +
           '</option>' +
           info.models.map((m) => '<option value="' + esc(m.id) + '">' + esc(m.label) + '</option>').join('') +
@@ -417,7 +419,7 @@ async function showManager(s: NonNullable<Snapshot['current']>) {
       'manager',
       'Model manager',
       (info.planner ? '<p><b>Planner at this stage</b> · ' + esc(info.planner.model || 'Default') + ' / ' + esc(info.planner.effort || 'Automatic') + '<br>' + esc(info.planner.reason) + '</p>' : '') +
-        '<details><summary>Try a read-only assignment</summary><small>Compare all four tiers below. These examples start no work and do not change your rules.</small>' +
+        '<details><summary>Try a read-only assignment</summary><small>Compare all four tiers below. Calibrated choices use measured results from similar read-only work. These examples start no work and do not change your rules.</small>' +
         '<div class="pair"><label>Reasoning<select id="try-reasoning"><option value="">Tier default</option><option value="direct">Direct</option><option value="sequential">Sequential</option><option value="coupled">Interacting constraints</option><option value="exploratory">Exploratory</option></select></label>' +
         '<label>Verification<select id="try-verification"><option value="">Unspecified</option><option value="objective">Objective</option><option value="judgment">Judgment</option><option value="limited">Limited evidence</option></select></label></div></details>' +
         fields +

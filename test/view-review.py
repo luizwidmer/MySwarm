@@ -91,6 +91,21 @@ with sync_playwright() as pw:
     assert 'swift / low' in f.locator('#preview-routine').inner_text()
     assert not any(name == 'myswarm_command' for name, _ in calls[before:])
     f.locator('[data-act="close"]').click()
+    manager['models'] = [
+        dict(id=mid, label=mid, description=desc, efforts=['low','medium','high'], isDefault=False)
+        for mid, desc in [('gpt-6-luna','Affordable simple work'),('gpt-6.2-sol','Balanced everyday work'),
+                          ('gpt-6.3-astra','Most capable')]]
+    f.locator('[data-act="manager"]').click()
+    f.locator('dialog summary').click()
+    f.locator('#try-reasoning').select_option('direct')
+    f.locator('#try-verification').select_option('objective')
+    assert 'gpt-6.2-sol / low · calibrated' in f.locator('#preview-routine').inner_text()
+    f.locator('#model-routine').select_option('gpt-6-luna')
+    assert 'calibrated' not in f.locator('#preview-routine').inner_text()
+    f.locator('#try-reasoning').select_option('coupled')
+    assert 'gpt-6.3-astra / medium · calibrated' in f.locator('#preview-complex').inner_text()
+    f.locator('[data-act="close"]').click()
+    manager['models'] = models
     f.locator('[data-act="summary"]').click()
     assert 'W1 · Checked accents' in f.locator('dialog').inner_text()
     assert 'W1 · Preview <skipped>' in f.locator('dialog').inner_text()

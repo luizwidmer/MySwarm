@@ -141,6 +141,18 @@ mentions visual skills. Writes start at Standard. High impact or five or more
 owned paths require at least Complex capability and high effort. Critical work
 with coupled or exploratory reasoning targets extra high.
 
+**Calibrated choices** apply to independent, objectively checkable assignments
+in a read-only swarm. For the model versions tested, routine direct and
+sequential work uses Sol at low effort. Complex work with coupled constraints
+uses Astra at medium effort. The dashboard shows **calibrated** when a choice
+applies. Open the run for the original choice and confirmation results.
+
+On ten fresh confirmation tasks, the selected routes returned ten exact
+answers, up from seven, using 8.6% more reported tokens. These numbers cover
+short tasks with supplied facts. See the [measurements and decision rules](docs/calibration.md)
+for the trade-offs. Other model versions, visual tasks, corrections to failed
+work, high-impact decisions and edits keep their ordinary routing.
+
 You can pin a model, an effort or both for each tier. Pins take precedence
 over automatic choices. An unsupported pair requires a settings change.
 Open a run to compare the assignment, reasoning target, selected model,
