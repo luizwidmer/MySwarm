@@ -18,7 +18,9 @@ settings = dict(slots=2, maxWorkers=12, maxPlans=24, timeoutMinutes=20, plannerM
 swarm = dict(id='fixture', title='Revisão São Paulo ' + 'x' * 90, workspace='C:/project/' + 'x' * 100,
              access='read-only', status='attention', settings=settings, goal='Goal', summary='Question?',
              orders=[], log=[], runs=[dict(key='P1', kind='planner', role='Planner', task='Plan', owns=[],
-             started=1, ended=2, status='done', askedAfter=0, result='Question?')],
+             started=1, ended=2, status='done', askedAfter=0, result='Question?',
+             timingAdvice=[dict(rule='direct', guidance='Check the <brief> first.')],
+             plannerDecision=dict(action='ask', assignments=0))],
              catalog=models, requiredFiles=['relatório.md'], supervisorWarning='Supervisor disconnected',
              usageSummary=dict(known=100, measured=1, missing=1, active=0, cached=10, planner=100, worker=0))
 swarm['runs'].append(dict(key='W1', kind='worker', role='Copy', task='Check', owns=[],
@@ -109,6 +111,11 @@ with sync_playwright() as pw:
     f.locator('[data-act="summary"]').click()
     assert 'W1 · Checked accents' in f.locator('dialog').inner_text()
     assert 'W1 · Preview <skipped>' in f.locator('dialog').inner_text()
+    f.locator('[data-act="close"]').click()
+    f.locator('[data-act="reports"]').click()
+    f.locator('[data-run="P1"]').first.click()
+    assert 'ask · 0 new assignments' in f.locator('dialog').inner_text()
+    assert 'Check the <brief> first.' in f.locator('dialog').inner_text()
     f.locator('[data-act="close"]').click()
     f.locator('[data-act="reports"]').click()
     f.locator('[data-run="W1"]').first.click()

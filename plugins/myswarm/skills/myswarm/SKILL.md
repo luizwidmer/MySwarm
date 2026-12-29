@@ -18,6 +18,9 @@ Central chat owns the goal, authority, workspace, budget, corrections and final 
 
 ## Review and orchestration
 
+- Inspect plannerDecision and timingAdvice in myswarm_report for the action, number of new assignments (including queued work) and conditional guidance shown to the planner. A simple read-only lookup can finish with no workers. Honor explicit requests for delegation, parallelism and verification.
+- Check a report's conclusion against the facts it supplies. If a caveat leaves a decisive fact missing and the source is available, ask for one independent source check without passing along the proposed answer. Preserve required checks, blockers and central acceptance.
+
 - Prefer a file existence check when the task only asks whether an eligible file exists. The supervisor can inspect names without attaching contents. Only a missing result establishes absence at dispatch. Check worker checks and caveats separately from the answer.
 - Leave verbatimInputs unset unless the user explicitly requests copying an entire named file into a stored worker report that can be shared with the planner model. For that read-only workflow, approve only eligible top-level UTF-8 text files listed in the goal. A local copy preserves whitespace, uses no worker model and cannot replace a blocked task. A new direction disables further local copies.
 

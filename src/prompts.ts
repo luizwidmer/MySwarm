@@ -202,9 +202,17 @@ export function prompt(
   const { results, retrievable } = context ?? plannerEvidence(s);
   return [
     shared,
-    'You are the planner reporting to central chat. No tools are needed here. Return action assign with assignments. The supervisor runs them in separate worker processes with the access in this packet. Your own sandbox limits only your turn.',
+    'You are the planner reporting to central chat. No tools are needed here. ' +
+      (r.timingAdvice?.length ? 'When delegating, return' : 'Return') +
+      ' action assign with assignments. The supervisor runs them in separate worker processes with the access in this packet. Your own sandbox limits only your turn.',
     'Delegate local file reads and checks to workers. For workspace-write, assign workers the paths to create or change in owns. File contents are normally absent from your packet. Never request them or declare a file missing before a worker checks. Honor explicit requests to ask a question first.',
     'Prefer one owner to deliver and verify a cohesive result. Skip redundant reviewers/rereads. Honor explicit parallel requests. Assign independent tasks together within available. Avoid live duplicates. Supply evidence workers lack beyond goal/orders.',
+    ...(r.timingAdvice?.length
+      ? [
+          'Honor explicit requests for workers, parallelism, verification or questions first. Otherwise apply these defaults only when the stated conditions hold.',
+          ...r.timingAdvice.map((item) => item.guidance),
+        ]
+      : []),
     'For each assignment, set inputs to only the needed small UTF-8 top-level .txt/.md/.csv/.tsv source files explicitly named for reading in the central goal. Omit sensitive files, files the goal excludes and output files. Use inputs=[] otherwise.',
     'For existence only, list up to four eligible names in inspect and omit them from inputs. The supervisor checks those names without reading contents. Use inspect=[] otherwise. Only a missing status confirms absence.',
     'Use up to 12 assignments within available, roles up to 64 characters, tasks up to 8000, reasons up to 300, up to 25 owned paths of 300 characters each and 4 input names of 255 characters each (8192 bytes of source text total).',

@@ -1,0 +1,276 @@
+{
+  "source": "0.1.10",
+  "observation": ["exact", "elapsedMs", "reportedTokens", "modelCalls"],
+  "groups": {
+    "direct": {
+      "arms": ["delegate", "inline"],
+      "fit": [
+        {
+          "id": "DF1",
+          "delegate": [true, 8939, 30797, 2],
+          "inline": [true, 5615, 15348, 1]
+        },
+        {
+          "id": "DF2",
+          "delegate": [true, 8694, 30810, 2],
+          "inline": [true, 4927, 15356, 1]
+        },
+        {
+          "id": "DF3",
+          "delegate": [true, 9004, 30805, 2],
+          "inline": [true, 4480, 15348, 1]
+        },
+        {
+          "id": "DF4",
+          "delegate": [true, 8722, 30777, 2],
+          "inline": [true, 4448, 15351, 1]
+        },
+        {
+          "id": "DF5",
+          "delegate": [true, 9916, 30792, 2],
+          "inline": [true, 4373, 15345, 1]
+        }
+      ],
+      "hold": [
+        {
+          "id": "DH1",
+          "delegate": [true, 9617, 30803, 2],
+          "inline": [true, 4799, 15349, 1]
+        },
+        {
+          "id": "DH2",
+          "delegate": [true, 10247, 30804, 2],
+          "inline": [true, 4378, 15339, 1]
+        },
+        {
+          "id": "DH3",
+          "delegate": [true, 9319, 30787, 2],
+          "inline": [true, 4377, 15341, 1]
+        },
+        {
+          "id": "DH4",
+          "delegate": [true, 9280, 30787, 2],
+          "inline": [true, 4948, 15342, 1]
+        }
+      ]
+    },
+    "batch": {
+      "arms": ["parallel", "one"],
+      "fit": [
+        {
+          "id": "BF1",
+          "parallel": [true, 10269, 46556, 3],
+          "one": [true, 11680, 30947, 2]
+        },
+        {
+          "id": "BF2",
+          "parallel": [true, 9570, 46456, 3],
+          "one": [true, 10074, 30902, 2]
+        },
+        {
+          "id": "BF3",
+          "parallel": [true, 13542, 46496, 3],
+          "one": [true, 13853, 30899, 2]
+        },
+        {
+          "id": "BF4",
+          "parallel": [true, 11429, 46479, 3],
+          "one": [true, 9297, 30877, 2]
+        },
+        {
+          "id": "BF5",
+          "parallel": [true, 10820, 46598, 3],
+          "one": [true, 13507, 30991, 2]
+        }
+      ],
+      "hold": [
+        {
+          "id": "BH1",
+          "parallel": [true, 9674, 46500, 3],
+          "one": [true, 9413, 30893, 2]
+        },
+        {
+          "id": "BH2",
+          "parallel": [false, 10492, 46489, 3],
+          "one": [true, 10099, 30938, 2]
+        },
+        {
+          "id": "BH3",
+          "parallel": [true, 10213, 46546, 3],
+          "one": [true, 11008, 30921, 2]
+        },
+        {
+          "id": "BH4",
+          "parallel": [true, 28045, 46515, 3],
+          "one": [true, 29079, 30923, 2]
+        }
+      ]
+    },
+    "split": {
+      "arms": ["one", "parallel"],
+      "fit": [
+        {
+          "id": "SF1",
+          "one": [true, 15669, 31561, 2],
+          "parallel": [true, 19167, 47701, 3]
+        },
+        {
+          "id": "SF2",
+          "one": [true, 26691, 31561, 2],
+          "parallel": [true, 32621, 47465, 3]
+        },
+        {
+          "id": "SF3",
+          "one": [true, 17525, 31683, 2],
+          "parallel": [true, 16365, 47574, 3]
+        },
+        {
+          "id": "SF4",
+          "one": [true, 21494, 31746, 2],
+          "parallel": [true, 15151, 47448, 3]
+        },
+        {
+          "id": "SF5",
+          "one": [true, 16219, 31608, 2],
+          "parallel": [true, 16359, 47541, 3]
+        }
+      ],
+      "hold": []
+    },
+    "escalate": {
+      "arms": ["same", "promote"],
+      "fit": [
+        {
+          "id": "EF1",
+          "same": [true, 11147, 15824, 1],
+          "promote": [true, 10251, 13669, 1]
+        },
+        {
+          "id": "EF2",
+          "same": [true, 12775, 15916, 1],
+          "promote": [true, 13934, 13770, 1]
+        },
+        {
+          "id": "EF3",
+          "same": [true, 12848, 15930, 1],
+          "promote": [true, 11057, 13756, 1]
+        },
+        {
+          "id": "EF4",
+          "same": [true, 11516, 15816, 1],
+          "promote": [true, 9780, 13705, 1]
+        },
+        {
+          "id": "EF5",
+          "same": [true, 10376, 15804, 1],
+          "promote": [true, 7683, 13637, 1]
+        }
+      ],
+      "hold": []
+    },
+    "verify": {
+      "arms": ["review", "independent"],
+      "fit": [
+        {
+          "id": "VF1",
+          "review": [false, 6187, 13342, 1],
+          "independent": [true, 23495, 28935, 2]
+        },
+        {
+          "id": "VF2",
+          "review": [false, 9125, 13383, 1],
+          "independent": [true, 10463, 28906, 2]
+        },
+        {
+          "id": "VF3",
+          "review": [false, 6666, 13330, 1],
+          "independent": [true, 11452, 28939, 2]
+        },
+        {
+          "id": "VF4",
+          "review": [false, 6328, 13327, 1],
+          "independent": [true, 10748, 28940, 2]
+        },
+        {
+          "id": "VF5",
+          "review": [false, 9329, 13421, 1],
+          "independent": [true, 10253, 28914, 2]
+        }
+      ],
+      "hold": [
+        {
+          "id": "VH1",
+          "review": [false, 12786, 13509, 1],
+          "independent": [true, 11666, 28920, 2]
+        },
+        {
+          "id": "VH2",
+          "review": [false, 7923, 13400, 1],
+          "independent": [true, 12377, 28925, 2]
+        },
+        {
+          "id": "VH3",
+          "review": [false, 5895, 13344, 1],
+          "independent": [true, 11583, 28950, 2]
+        },
+        {
+          "id": "VH4",
+          "review": [false, 6980, 13369, 1],
+          "independent": [true, 10479, 28921, 2]
+        }
+      ]
+    },
+    "known": {
+      "arms": ["independent", "review"],
+      "fit": [
+        {
+          "id": "KF1",
+          "independent": [true, 11300, 31069, 2],
+          "review": [true, 4500, 15464, 1]
+        },
+        {
+          "id": "KF2",
+          "independent": [true, 9502, 31063, 2],
+          "review": [true, 4232, 15453, 1]
+        },
+        {
+          "id": "KF3",
+          "independent": [true, 9657, 31087, 2],
+          "review": [true, 4482, 15455, 1]
+        },
+        {
+          "id": "KF4",
+          "independent": [true, 31505, 31071, 2],
+          "review": [true, 4746, 15454, 1]
+        },
+        {
+          "id": "KF5",
+          "independent": [true, 9719, 31069, 2],
+          "review": [true, 4634, 15453, 1]
+        }
+      ],
+      "hold": [
+        {
+          "id": "KH1",
+          "independent": [true, 9760, 31071, 2],
+          "review": [true, 4312, 15453, 1]
+        },
+        {
+          "id": "KH2",
+          "independent": [true, 10059, 31104, 2],
+          "review": [true, 5288, 15453, 1]
+        },
+        {
+          "id": "KH3",
+          "independent": [true, 31484, 31097, 2],
+          "review": [true, 4415, 15455, 1]
+        },
+        {
+          "id": "KH4",
+          "independent": [true, 9794, 31071, 2],
+          "review": [true, 4454, 15454, 1]
+        }
+      ]
+    }
+  }
+}

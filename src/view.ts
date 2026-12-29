@@ -5,7 +5,7 @@ import type { Model, Tier, PlannerChoice } from './manager.js';
 import type { dashboard } from './controller.js';
 type Snapshot = ReturnType<typeof dashboard> & { tag?: string };
 const app = new App(
-  { name: 'MySwarm', version: '0.1.10' },
+  { name: 'MySwarm', version: '0.1.11' },
   { availableDisplayModes: ['fullscreen', 'inline'] },
 );
 const standalone =
@@ -308,6 +308,8 @@ function runDetails(r: Run) {
     (r.verbatimInput ? '<h3>Local transcript</h3><p>' + esc(r.verbatimInput) + ' · No worker model call</p>' : '') +
     (r.requestedReports?.length ? '<h3>Reports requested</h3><p>' + esc(r.requestedReports.join(', ')) + '</p>' : '') +
     (r.blocker ? '<h3>Blocker type</h3><p>' + esc(r.blocker) + '</p>' : '') +
+    (r.plannerDecision ? '<h3>Delegation decision</h3><p>' + esc(r.plannerDecision.action) + ' · ' + esc(r.plannerDecision.assignments) + ' new assignment' + (r.plannerDecision.assignments === 1 ? '' : 's') + '</p>' : '') +
+    (r.timingAdvice?.length ? '<h3>Timing guidance at dispatch</h3>' + r.timingAdvice.map(item => '<p>' + esc(item.guidance) + '</p>').join('') : '') +
     (r.plannerReason ? '<h3>Planner routing</h3><p>' + esc(r.plannerReason) + ' · ' + esc(r.plannerEffort || 'automatic') + '</p>' : '') +
     (r.route?.calibration ? '<h3>Calibrated selection</h3><p>Original setting · ' + esc(r.route.calibration.original.model) + ' / ' + esc(r.route.calibration.original.effort) + '</p>' : '') +
     (r.route?.runnerUp ? '<p>Runner-up: ' + esc(r.route.runnerUp) + ' · rule ' + esc(r.route.ruleVersion || 'unknown') + '</p>' : '') +

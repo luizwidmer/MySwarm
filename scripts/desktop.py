@@ -17,7 +17,7 @@ def rpc(name,**kwargs):
   if 'error' in r:raise RuntimeError(name+': '+str(r['error'])[:500])
   return r['result']
 try:
- rpc('initialize',clientInfo=dict(name='myswarm-desktop-test',version='0.1.10'),capabilities=dict(experimentalApi=True))
+ rpc('initialize',clientInfo=dict(name='myswarm-desktop-test',version='0.1.11'),capabilities=dict(experimentalApi=True))
  send({'jsonrpc':'2.0','method':'initialized'})
  installed=rpc('plugin/installed',cwds=[str(pathlib.Path.cwd())])
  for market in installed['marketplaces']:

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { eligibleInput, type InputStatus } from './inputs.js';
 import { calculationIssue } from './arithmetic.js';
 import { WorkerSlots } from './worker-slots.js';
+import { timingFor, timingRules, type TimingRule } from './timing.js';
 import type { TokenUsage } from './usage.js';
 
 import {
@@ -166,6 +167,8 @@ export type Run = {
   plannerEffort?: string;
   plannerReason?: string;
   plannerDemand?: PlannerChoice['demand'];
+  timingAdvice?: { rule: TimingRule; guidance: string }[];
+  plannerDecision?: { action: z.infer<typeof plan>['action']; assignments: number };
   slotLimit?: number;
   model?: string;
   activity: string;
@@ -500,6 +503,7 @@ export function begin(s: Swarm, a?: Assignment, decision?: Route): Run {
   // central order can revoke access, so require a fresh selection in that case.
   const prior = a && !a.verbatimInput ? predecessor(s, a) : undefined;
   const planner = !a ? choosePlanner(s) : undefined;
+  const advice = planner ? timingFor(s, planner).map((rule) => ({ rule, guidance: timingRules[rule] })) : [];
   const sameOutput =
     prior &&
     a &&
@@ -538,6 +542,7 @@ export function begin(s: Swarm, a?: Assignment, decision?: Route): Run {
       plannerEffort: planner.effort,
       plannerReason: planner.reason,
       plannerDemand: planner.demand,
+      ...(advice.length && { timingAdvice: advice }),
       slotLimit: s.settings.slots,
     }),
     ...(a && {
@@ -707,6 +712,8 @@ export function finish(s: Swarm, r: Run, out: Outcome) {
         s.reviewOrder = !!review;
         if (review) s.wake = true;
         if (p.action === 'ask') r.askedAfter = s.orders.length;
+        // Record accepted decisions only. The count includes queued assignments.
+        r.plannerDecision = { action: p.action, assignments: p.assignments.length };
         r.result = p.summary;
         r.status = 'done';
         s.summary = p.summary;

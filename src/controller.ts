@@ -188,6 +188,8 @@ export function handoff(store: Store, id: string, run?: string) {
       usage: r.usage,
       plannerReason: r.plannerReason,
       plannerDemand: r.plannerDemand,
+      plannerDecision: r.plannerDecision,
+      timingAdvice: r.timingAdvice,
       blocker: r.blocker,
       plannerEffort: r.plannerEffort,
       waitForBatch: r.waitForBatch,

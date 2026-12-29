@@ -45,8 +45,8 @@ chat and pick up the same swarm. The local supervisor keeps active work running.
 
 1. **You set the brief.** Choose a workspace, describe the result and decide
    whether workers may edit files. List any files that must exist at handoff.
-2. **The planner divides the work.** It assigns independent tasks together
-   and can wait for an earlier result before starting a dependent task.
+2. **The planner decides what to delegate.** It can answer a simple lookup
+   from the brief, assign independent tasks together or wait for prerequisites.
    A single worker can own a change that needs to stay together.
 3. **The model manager routes work that needs a model.** It uses the
    skills required, reasoning steps, available checks and prior outcomes.
@@ -113,6 +113,26 @@ worker limit and access level before choosing **Start swarm**.
 separate files or directories to concurrent writers. MySwarm rejects overlapping
 assignments. The Codex sandbox covers the workspace, so workers rely on their
 instructions for per-file boundaries. Stopping a worker leaves any edits in place.
+
+### When another worker helps
+
+Open **Runs** and choose a planner turn to see its decision, how many new
+assignments it issued and any timing guidance it received. The count includes
+queued work. A planner can complete a read-only request without a worker when
+the brief already contains everything needed for a simple lookup.
+
+| Decision | What the planner considers |
+| --- | --- |
+| Split the work | Start ready, independent deliverables together. Keep one cohesive result with one owner. Wait for dependencies. |
+| Escalate | Raise the retry target after reasoning or verification fails. A missing resource needs a change in conditions. |
+| Verify independently | If a caveat could change the answer and the decisive facts are absent, have one worker check the original source without the proposed answer. |
+| Finish now | When the report supplies all decisive facts, check the conclusion directly and correct it if needed. |
+
+In [fresh delegation trials](docs/timing.md), reviewing complete evidence
+directly cut median paired time by 55%. When a decisive fact was missing,
+a source check resolved four out of four cases that otherwise needed user input.
+These defaults apply to the tested read-only situations. Explicit instructions
+for parallel work, checks and approval still take precedence.
 
 ### Model routing
 

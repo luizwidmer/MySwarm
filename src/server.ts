@@ -30,7 +30,7 @@ function snapshot(key?: string, compact = false, ifCurrent?: string) {
 }
 function server() {
   const mcp = new McpServer(
-    { name: 'myswarm', version: '0.1.10' },
+    { name: 'myswarm', version: '0.1.11' },
     { capabilities: { tools: {}, resources: {} } },
   );
   for (const name of ['myswarm_dashboard', 'myswarm_panel'] as const) {
@@ -104,7 +104,7 @@ function server() {
     {
       title: 'Read swarm handoff',
       description:
-        'Read supervisor health, planner handoff, required files, central orders, usage coverage and worker evidence. Select run W2 or P1 for its full stored report, dependencies, routing and input delivery.',
+        'Read supervisor health, planner timing guidance, decisions and assignment counts, handoff, required files, central orders, usage coverage and worker evidence. Select run W2 or P1 for its full stored report, dependencies, routing and input delivery.',
       inputSchema: z.object({ id, run: z.string().optional() }),
       annotations: read,
     },

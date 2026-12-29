@@ -320,6 +320,6 @@ export function route(s: Swarm, a: Assignment): Route {
     }),
     workload: recorded,
     reason: causes.join(' · '),
-    ruleVersion: '0.1.10',
+    ruleVersion: '0.1.11',
   };
 }
