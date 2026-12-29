@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "done",
+        "blocked"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 15000
+      },
+      "maxItems": 30,
+      "description": "Short paths or references only, 15000 characters total. Use [] if none."
+    }
+  },
+  "required": [
+    "status",
+    "summary",
+    "artifacts"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,20 @@
+{
+  "name": "myswarm-local",
+  "interface": {
+    "displayName": "MySwarm"
+  },
+  "plugins": [
+    {
+      "name": "myswarm",
+      "source": {
+        "source": "local",
+        "path": "./plugins/myswarm"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MySwarm</title>
+    <!--CSS-->
+  </head>
+  <body>
+    <header>
+      <div class="identity">
+        <!--LOGO-->MySwarm
+      </div>
+      <div class="actions">
+        <button data-act="all" id="halt" disabled>Pause all</button
+        ><button data-act="new" class="solid">＋ New swarm</button>
+      </div>
+    </header>
+    <div id="error" role="alert" hidden></div>
+    <div class="layout">
+      <aside>
+        <div class="rail-heading"><b>Swarms</b><span class="muted" id="total"></span></div>
+        <div class="filters"><label>Search swarms<input id="search" type="search" /></label><label class="check"><input id="active-only" type="checkbox" /> Active only</label><label class="check"><input id="show-archived" type="checkbox" /> Show archived</label></div>
+        <nav id="list"></nav>
+        <select id="switcher" aria-label="Select swarm"></select>
+      </aside>
+      <main id="main"><div class="empty">Connecting to MySwarm…</div></main>
+    </div>
+    <dialog>
+      <form id="form">
+        <div id="fields"></div>
+        <div class="actions end">
+          <button type="button" data-act="close">Close</button><button class="solid" id="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
+    <!--JS-->
+  </body>
+</html>
