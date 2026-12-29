@@ -1,134 +1,256 @@
-# MySwarm
+![MySwarm — Parallel Codex workers in one chat](docs/myswarm-banner.svg)
 
-MySwarm is a local Codex plugin for directing a team from one conversation. Central chat sets the goal and constraints. The planner decides what to assign and how to combine the results. The model manager selects a model and reasoning effort separately for every assignment. Workers perform finite tasks and return reports to the planner.
+<div align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-236f65" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/Codex-desktop-262e39" alt="Codex desktop">
+  <img src="https://img.shields.io/badge/runtime-local-262e39" alt="Local runtime">
+</div>
 
-[Install MySwarm](#local-setup) · [Start a swarm](#start-a-swarm) · [MIT license](LICENSE)
+Give Codex a release brief. One worker checks the copy while another verifies
+the figures. The planner combines their reports into a single checklist, and
+you can change direction from the same chat.
 
-## Review a result in 0.1.7
+MySwarm adapts the workflow in [BreakMyDay](https://github.com/luizwidmer/BreakMyDay)
+for everyday projects, from document reviews to software changes.
 
-Include mandatory output paths in `requiredFiles` when creating a swarm. The planner can hand work back once required files exist and every failed or blocked assignment has a successful retry, a replacement or an explicit waiver. A replacement names the prior worker in `resolves`. Use `waive` with specific blocked worker keys and an authorized reason in the instruction on start or steer. Files cannot be waived. A worker may name successful earlier workers in `dependsOn`.
+> [!NOTE]
+> MySwarm runs locally in **Codex desktop**. Planner and worker turns use your
+> signed-in Codex account. Opening the dashboard or saving a brief starts no work.
 
-**Ready for review** corresponds to `status=complete`. Check the output contents, decisions, caveats, missing files and blockers. Record central acceptance with `accept` after review. It checks files again and sets `acceptedAt`. A new instruction reopens the work. Search and filter the dashboard, archive inactive swarms or restore them without deleting their history. The list uses a compact SQLite index. Refreshes reuse the selected history while its contents remain unchanged and slow down when idle. The native panel remembers the selection.
+## Follow the work from one dashboard
 
-Check `supervisorWarning` separately from the planner's pending question. After a lost supervisor, check surviving processes and partial outputs. Use the answer and resume control or send a start command with the answer when safe. A status or report read never replays work.
+Open **MySwarm** from the desktop plugin list or ask a local chat to
+**“Open MySwarm.”** Select a swarm to see the latest instruction, what the
+planner is waiting for, and who owns each task.
 
-## Reopen the dashboard
+![MySwarm dashboard showing a copy editor and a figures reviewer working in parallel on a release checklist](docs/dashboard.png)
 
-Open **MySwarm** in the ChatGPT desktop app’s plugins or ask a new local chat to “Open MySwarm.” The same dashboard entry opens globally and in a chat. Your selected swarm is saved in SQLite when you switch swarms. Reopening a panel never starts a worker. Older dashboard URLs continue to resolve.
+*Release checklist shown with a sample workspace, simulated workers and example usage.*
 
-If the app reports `unknown MCP server 'myswarm'`, use a fresh local chat after installation. If the global panel is also stale, fully quit and reopen the desktop app after saving your other work. A running chat may predate the installed tools. Verify the registered global resource and a disposable chat with `python scripts/desktop.py`. This does not send a model request.
-
-### Optional browser view
-
-On Windows, open **MySwarm** on your Desktop or in the Start menu. The shortcut starts the local dashboard if needed and opens your default browser. It reuses the running dashboard at `http://127.0.0.1:47831/`. Bookmark it in the same browser profile. After a reboot or clearing site data, open the shortcut again. Nothing starts automatically at sign-in. Closing the page leaves the local helper available and does not pause swarms.
-
-The panel and browser share `%USERPROFILE%\.myswarm\state.sqlite`. The browser remembers your last selection. Each launch issues a short-lived, single-use link and removes the ticket from the address bar. Treat the browser profile, database and adjacent dashboard key as private. Access is local to this computer. A lost supervisor requires a manual review before resuming.
-
-From this source folder, run `scripts\Install-DashboardShortcuts.ps1` to install the shortcuts and `scripts\Open-MySwarm.ps1` to launch directly. Keep this project folder in place. For a separate test profile, set both `MYSWARM_DB` and a distinct `MYSWARM_PORT`. Run `python test/dashboard.py` for the restart test with temporary data.
-
-## Start a swarm
-
-Open MySwarm from the Codex sidebar or use the plugin in a chat. For example, try this in a project folder.
-
-> Use MySwarm to review this documentation set. Check the setup steps, find outdated examples and give me a prioritized edit list. Keep the files read-only and run at most three workers at once.
-
-The **New swarm** form saves a brief. **Start swarm** starts dispatch. You can also have central chat create and start the swarm. Use an absolute path to an existing local workspace. Codex turns consume account usage.
-
-![MySwarm showing two simulated workers in the test host](docs/dashboard.png)
-
-The screenshot uses simulated assignments, models and tokens.
-
-The planner may pass small UTF-8 inputs named in the goal to a worker. Only up to four top-level TXT, CSV, TSV or Markdown files totaling at most 8 KiB can be included per assignment. Keep sensitive files out of the brief. Filename and content filters are heuristic. The raw input map is omitted from run history, though worker reports can contain excerpts.
-
-## Command hierarchy
-
-- **Central chat** owns scope and final acceptance. Send corrections with **Direct planner**. A new direction invalidates pending plans. Existing workers continue unless interrupted. When a single read-only worker is returning a batch result, the planner can combine instructions with the report for up to 15 seconds from the first change. Interrupt, pause and stop take effect immediately. An idle or paused swarm needs an explicit start.
-- **Planner** considers the current instructions, available capacity and earlier reports. It can assign independent work, wait for workers, ask for input, or synthesize the final deliverable. When an assignment returns, the planner can change the next round. A planner turn can review new instructions even when every worker slot is full. When several independent assignments must all return before synthesis, the planner can request a single follow-up after the batch. A blocker or new instruction brings the planner back earlier.
-- **Model manager** translates the planner's workload description into a supported model and effort. It controls execution settings. Only the planner assigns work.
-- **Workers** get a single assignment, the common brief and any handoff context the planner includes. Each reports completion or a blocker with relevant artifact paths. Open a worker or **Runs** for the assignment, model, selected effort, routing reason and report.
-
-## Model manager
-
-Adaptive planning uses the standard profile for read-only dispatch with one or two slots. Writes, larger teams, revisions, blockers and synthesis use the complex profile. The catalog determines actual model and effort. Worker overrides are independent. Set `plannerModel` or `plannerEffort` to pin either. Set `adaptivePlanner` to false for the account default when unpinned. A worker route records the runner-up when available, deciding rule and routing version. Check both visual and ordinary previews before editing a tier.
-
-Each planner turn can request up to four stored worker reports by key with `retrieve`. This consumes another planner turn. Summaries above 8,000 characters retain both ends, a truncation marker and valid artifact references. Store long evidence in an authorized file when exact preservation matters. The dispatch record distinguishes requested and attached input names and explains skipped files. Check the order count to see which workers received a correction.
-
-Open **Routing** to change any tier. The available models and reasoning levels come from the local Codex app server. MySwarm refreshes the catalog on start or resume. It checks the complete batch before dispatch. A bad model or effort override blocks that batch. You can override either field independently. Set both to automatic to restore the default.
-
-| Workload | Typical assignment | Target effort |
-| --- | --- | --- |
-| Routine | Extract facts, check formatting | Low |
-| Standard | Draft material, implement an isolated change | Medium |
-| Complex | Reconcile multiple sources, design across modules | High |
-| Critical | Resolve a difficult cross-system decision | Extra high |
-
-Automatic selection prioritizes a supported reasoning level closest to the tier target, then favors current models over legacy ones, matches visual assignments and scores catalog descriptions and the account default. It favors efficient models for simpler work, general models for everyday tasks and stronger models for difficult tasks. Visual work favors models described as vision-capable. If the preferred level is unavailable, automatic routing selects the closest supported effort. The selection is a heuristic. It does not measure prices or benchmark model quality.
-
-Writable assignments have at least standard priority. Five or more owned paths or a high-impact task raise the minimum to complex. Retrying a failed or blocked assignment raises the previous tier one level, up to critical. A planner can name the earlier worker with `retryOf`. A reference to a completed worker becomes a fresh assignment. References to missing or still-active workers are rejected. Without that reference, the manager checks the latest finished assignment with the same task text, role and owned paths. A success clears the escalation. Running workers keep their original selection.
-
-A single owner should build and verify a cohesive deliverable. The planner can still fan out independent work and honor requested parallel reviews. It waits for all required results when possible. A blocker or a new instruction can bring it back early. Child CLI sessions disable personal memories to limit repeated context. Include relevant preferences and constraints in the brief. This setting applies only to the short-lived child processes.
-
-## Control and limits
-
-| Control | Effect |
+| View | What you can inspect |
 | --- | --- |
-| Pause dispatch | Discard a pending plan and let active workers finish. |
-| Stop | Pause one swarm and request interruption of its active turns. |
-| Pause all | Pause all unfinished MySwarm work and interrupt active turns. Verify the active counts reach zero. |
-| Interrupt worker | Stop one assignment and let the active planner reassess. |
-| Settings | Change parallel capacity, total worker and planner limits, timeout or planner model for future turns. |
+| **Swarms** | Search saved projects, filter for active work or restore an archived swarm. |
+| **Central chat** | Read the original brief and send a correction to the planner. |
+| **Planner** | See the current decision, answer a question or review the final result. |
+| **Model manager** | Preview the model and reasoning effort for each workload. |
+| **Workers** | Inspect an assignment, its files and whether it started before the latest correction. |
+| **Activity & Runs** | Trace decisions, read worker reports and check token usage. |
 
-Defaults are three parallel workers, twelve total assignments, twenty-four planner turns and twenty minutes per turn. These defaults apply to each swarm. Optionally set a shared worker ceiling with `limit` and `globalLimit` (zero disables it). A waiting swarm can use released capacity in priority order from 9 to 0, with 5 as the default. Lowering capacity allows existing work to finish. The planner uses a separate slot. Completed, failed, interrupted and superseded turns count toward totals. When the planner reaches its turn limit, accepted workers can finish before the swarm asks for attention. Increase a limit before resuming if it has been reached. Reported tokens add input and output from completed CLI events. Cached input is already included. Run details retain the input and output breakdown, cache hits when reported, and completed command count. Interrupted turns may have no counters. Check `usageSummary` and `tokensLowerBound` for missing and active turns. The optional `tokenBudget` warns when reported usage reaches the threshold. It does not stop work.
+The dashboard remembers your selection. You can close it, return in another
+chat and pick up the same swarm. The local supervisor keeps active work running.
 
-The default `steerMode` is `adaptive`. Choose `batch` to wait for a pending read-only batch or `immediate` to request a planner turn right away. Urgent corrections and write-enabled work bypass the delay. Use pause, stop or interrupt for direct process control.
+## How a swarm runs
 
-Read-only is the default. Enabling workspace writes permits the planner to allocate specific relative files or directories. MySwarm rejects overlapping write claims before launching a batch and prevents simultaneous write-enabled swarms in overlapping workspaces. The Codex sandbox operates at workspace scope. Per-file ownership relies on worker instructions. Stopping a task cannot undo partial edits. Review changed files and results before accepting them.
+![MySwarm workflow from the main chat through planning, model selection, parallel workers, report review and the live dashboard](docs/swarm-loop.svg)
 
-## Local setup
+1. **You set the brief.** Choose a workspace, describe the result and decide
+   whether workers may edit files. List any files that must exist at handoff.
+2. **The planner divides the work.** It assigns independent tasks together
+   and can wait for an earlier result before starting a dependent task.
+   A single worker can own a change that needs to stay together.
+3. **The model manager selects each worker's model and effort.** It uses the
+   task's difficulty, visual requirements, write scope and retry history.
+4. **Workers run their assignments.** Each worker reports what it checked,
+   which files it changed and anything it could not finish.
+5. **The planner reviews the reports.** It can request missing evidence,
+   assign a follow-up or ask you for a decision before combining the results.
+6. **You decide when the work is done.** When the status reads **Ready for
+   review**, open **Final result**. Check the outputs and choose **Accept**
+   or send a revision.
 
-The packaged plugin is in `plugins/myswarm`. Runtime requirements are Node.js 24.10 or newer and a signed-in Codex CLI with `app-server` and `exec`. The tested environment uses Node.js 26 on Windows. The repository includes a built plugin. To install it from a new checkout, run the following commands.
+For example, if the figures change during a release review, use **Direct
+planner** to identify the corrected source. Workers already running keep their
+original instructions. The planner sees the correction alongside their reports
+and can ask for a targeted recheck.
+
+## Install on Windows
+
+Use **Git**, **PowerShell**, **Node.js 24.10 or newer**, and **Codex desktop**
+with a signed-in Codex CLI that supports `plugin`, `app-server` and `exec`.
+The repository includes the [built plugin](plugins/myswarm).
 
 ```powershell
 git clone https://github.com/luizwidmer/MySwarm.git
 cd MySwarm
 codex plugin marketplace add .
 codex plugin add myswarm@myswarm-local
-codex plugin list --marketplace myswarm-local --json
 ```
 
-Open a fresh chat if the current chat has already loaded its plugin list. To remove it, pause all MySwarm work first, then use `codex plugin remove myswarm@myswarm-local`. The plugin has its own state in `~/.myswarm/state.sqlite`. This includes briefs, paths, instructions, model selections and reports. Codex processes prompts through the signed-in account. Keep sensitive material out of the brief unless appropriate for that account.
+Open a fresh local chat and ask Codex to **“Open MySwarm.”** If the plugin
+is missing, run `codex plugin list --marketplace myswarm-local --json` and
+check that `myswarm` is installed and enabled. Restart the desktop app if it
+still shows an older tool list.
 
-The local supervisor runs independently of an individual chat. It exits after work finishes or pauses and active turns have stopped. A lost supervisor requires review before resuming. MySwarm does not reconnect to or automatically restart orphaned workers. Set `MYSWARM_CODEX` to an absolute CLI executable path to override discovery, or `MYSWARM_DB` to a separate absolute database path for testing.
+### Start your first swarm
 
-## Tools
+Try this in the MySwarm checkout. The two workers have different questions
+and can answer them independently.
 
-| Tool | Use |
+> Use MySwarm to review this repository for a first-time contributor. Start
+> two read-only workers in parallel. Have one compare the README installation
+> steps with the plugin manifests. Have the other compare the documented test
+> commands with package.json and the test scripts. Return one prioritized
+> checklist with file references. Do not edit files or install anything.
+
+To set it up yourself, choose **New swarm**, enter the objective and the
+absolute path to the project folder, then select **Save brief**. Check the
+worker limit and access level before choosing **Start swarm**.
+
+## Controls that matter
+
+| Control | Behavior |
 | --- | --- |
-| `myswarm_dashboard` | Open the native global or thread view. The older panel alias still works. |
-| `myswarm_remember` | Save a selection from the panel only. |
-| `myswarm_create` | Save a goal, workspace and optional limits. |
-| `myswarm_command` | Start, steer, pause, stop, interrupt, configure, repair, accept, archive, restore or set a shared limit by swarm ID. |
-| `myswarm_manager` | Read live model options, reasoning levels, automatic profiles and overrides. |
-| `myswarm_status` | Read status and live assignments. Use `compact: true` to poll without downloading history. |
-| `myswarm_report` | Get the handoff or a complete individual report by run key. |
-| `myswarm_stop_all` | Pause all unfinished MySwarm work. |
+| **Direct planner** | Replace a pending plan with new instructions. A paused swarm stays paused. |
+| **Answer and resume** | Answer the planner's question and restart dispatch in one step. |
+| **Pause dispatch** | Prevent new assignments and let active workers finish. |
+| **Interrupt worker** | Stop one assignment so the planner can reassess it. |
+| **Stop** | Pause this swarm and request interruption of its planner and workers. |
+| **Pause all** | Pause every unfinished swarm and interrupt active turns. Check that active counts reach zero. |
+| **Settings** | Change future limits, timing, priority and planner preferences. |
+| **Global limit** | Cap simultaneous workers across swarms sharing the database. Set zero to remove the cap. |
 
-The dashboard patches edited fields and checks their previous values. In chat, supply the original values of edited fields in `expectedSettings` to detect conflicts. Use `repair` to clear retired pins together after refreshing the catalog. For the same behavior in chat, send `mergeRouting: true` with a configure command and include only edited fields of each affected tier in `settings.routing`. Without the flag, a configure command replaces the routing map. An empty map resets all tiers. The planner model is separate. Each tier accepts optional `model` and `effort` values.
+**Read only** is the default. With **Workspace write**, the planner allocates
+separate files or directories to concurrent writers. MySwarm rejects overlapping
+assignments. The Codex sandbox covers the workspace, so workers rely on their
+instructions for per-file boundaries. Stopping a worker leaves any edits in place.
 
-## Development and verification
+### Model routing
+
+Open **Routing** to [preview the available choices](docs/routing.png).
+Set the model, the effort or both for a workload. Automatic routing uses the
+models and reasoning levels available to your account at start or resume.
+
+| Workload | Example | Target effort |
+| --- | --- | --- |
+| Routine | Check formatting or extract a value | Low |
+| Standard | Draft a section or edit one module | Medium |
+| Complex | Reconcile conflicting reports across files | High |
+| Critical | Resolve a difficult cross-system decision | Extra high |
+
+Writes start at Standard. High-impact work and assignments covering five or
+more writable paths start at Complex. Retrying a blocked or failed assignment
+can raise the tier. Open a run to see why the manager chose a model.
+
+The planner has its own settings. Adaptive mode uses Standard for read-only
+dispatch with one or two slots and Complex for writes, larger teams, revisions,
+blockers and synthesis. Running turns keep the selections they started with.
+
+### Limits and token usage
+
+A swarm starts with **3 parallel workers**, **12 total worker assignments**,
+**24 planner turns** and **20 minutes per turn**. The planner has a separate
+slot. Under a shared limit, higher-priority swarms get first use of released
+capacity. Priority ranges from 0 to 9 and defaults to 5.
+
+The dashboard separates planner and worker tokens, cached input, active turns
+and finished turns with missing counters. Cached input is included in the
+total. A **lower bound** means usage is incomplete. The soft token budget
+warns you when reported usage reaches the threshold. Work continues until
+it finishes, reaches a run limit or you stop it.
+
+## Review and recovery
+
+A failed or blocked assignment needs a successful retry, a replacement or
+an explicit decision to drop that requirement. Required files must exist
+before handoff and again when you accept. Check their contents yourself.
+A new instruction reopens an accepted result.
+
+If the supervisor disconnects, the dashboard keeps its warning separate from
+the planner's question. Check for surviving processes and partial edits before
+resuming. Opening the dashboard never replays an interrupted assignment.
+
+<details>
+<summary>Planner context, corrections and reports</summary>
+
+- Include important constraints in the brief. Child turns run without personal
+  memories. The planner can attach up to four named, top-level UTF-8 text files
+  (`.txt`, `.md`, `.csv`, `.tsv`) totaling 8 KiB per assignment. Runs record which
+  inputs were attached or skipped.
+- **Direction timing** defaults to `adaptive`. It can wait up to 15 seconds for
+  one read-only worker to return. Choose `batch` to wait for a read-only batch
+  or `immediate` to request a planner turn right away. Urgent directions and
+  write-enabled work bypass the delay.
+- The planner can retrieve up to four stored reports by run key in a follow-up
+  turn. Summaries longer than 8,000 characters retain their beginning and end
+  with a truncation marker. Save exact, lengthy evidence in an authorized file.
+
+</details>
+
+## Runtime and development
+
+MySwarm is a local stdio MCP plugin. Its supervisor launches Codex CLI turns
+and saves briefs, paths, instructions and reports in
+`%USERPROFILE%\.myswarm\state.sqlite` on Windows. Keep that database private.
+Worker reports can contain excerpts from project files.
+
+<details>
+<summary>Optional Windows browser dashboard</summary>
+
+From the repository folder, run `.\scripts\Open-MySwarm.ps1` to open the
+dashboard in your browser. Run `.\scripts\Install-DashboardShortcuts.ps1` to add
+Desktop and Start menu shortcuts. Keep the checkout in place.
+
+The browser and desktop panel share the same swarms. The browser remembers
+its own selection. The local helper listens on `127.0.0.1:47831` by default.
+After a reboot or clearing browser data, use the shortcut again to reconnect.
+Closing the tab leaves the helper running.
+
+</details>
+
+<details>
+<summary>MCP tools and configuration</summary>
+
+| Tool | Purpose |
+| --- | --- |
+| `myswarm_dashboard` | Open the global or thread dashboard. `myswarm_panel` is the legacy alias. |
+| `myswarm_remember` | Save the dashboard selection from the panel. |
+| `myswarm_create` | Save a brief and optional `requiredFiles` relative to the workspace. |
+| `myswarm_command` | Start, steer, pause, stop, interrupt, configure, repair, limit, accept, archive or restore. |
+| `myswarm_manager` | Inspect the live catalog and routing rules. |
+| `myswarm_status` | Poll with `compact: true` for a summary without run history. |
+| `myswarm_report` | Read a handoff or select a run key for its stored report. |
+| `myswarm_stop_all` | Pause unfinished swarms and interrupt active turns. |
+
+Use `expectedSettings` to detect concurrent edits and `mergeRouting: true` to
+patch individual fields. Without that flag, a supplied routing map replaces
+the old one. Use `repair` to clear unavailable model and effort overrides.
+See the [plugin skill](plugins/myswarm/skills/myswarm/SKILL.md) for usage
+guidance and the [tool definitions](src/server.ts) for the full interface.
+
+</details>
+
+### Build and test
 
 ```powershell
 npm ci
 npm test
-python test/integration.py plugins/myswarm --ui
 ```
 
-The Windows integration test needs Python with PyYAML and Playwright, a local Chromium browser and the .NET Framework C# compiler. It creates a temporary CLI fixture and database. It exercises MCP discovery, structured plans, actual process interruption, reconnect, routing arguments and the dashboard without model turns. Use `python scripts/verify.py <installed-plugin-directory>` to compare packaged files and check the live local model catalog. Add `--host` in a disposable Codex profile to test native registration.
+`npm test` type-checks the source, rebuilds the plugin and runs the unit suite.
+The Windows integration tests use a simulated Codex CLI and temporary data.
+They require Python, PyYAML, Playwright with Chromium and the .NET Framework
+C# compiler.
 
-## License
+```powershell
+python test/integration.py plugins/myswarm --ui
+python test/dashboard.py
+```
 
-MySwarm is released under the [MIT License](LICENSE). Copyright © 2026 Luiz Widmer.
+Use `MYSWARM_CODEX` to specify an absolute CLI executable path. For an isolated
+profile, set `MYSWARM_DB` to a separate absolute database path and choose a
+different `MYSWARM_PORT` for the browser. Run `python scripts/desktop.py` to
+verify the installed dashboard in the desktop host. To compare an installed
+copy with this checkout and inspect the live model catalog, run
+`python scripts/verify.py <installed-plugin-directory>`.
 
-MySwarm adapts the worker slot reservations and local plugin structure of BreakMyDay under its MIT license. The plugin uses an independent database, supervisor, task model and marketplace.
+To uninstall, pause all swarms, wait for active turns to finish and run
+`codex plugin remove myswarm@myswarm-local`.
 
-See [third-party notices](THIRD_PARTY_NOTICES.txt) for the licenses of libraries included in the built plugin.
+## Credits and licenses
+
+MySwarm adapts the worker slot reservations and local plugin structure of
+[BreakMyDay](https://github.com/luizwidmer/BreakMyDay). Both projects are
+[MIT licensed](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.txt)
+for libraries bundled with MySwarm.
+
+Copyright © 2026 Luiz Widmer.

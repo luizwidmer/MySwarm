@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="445" viewBox="0 0 1200 445" role="img" aria-labelledby="title desc">
+  <title id="title">How a MySwarm task runs</title>
+  <desc id="desc">The chat sets the goal. The planner assigns tasks and the model manager selects a model and effort for each worker. Reports return to the planner for follow-up or review. The dashboard lets you accept results or change direction in chat.</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1">
+      <stop stop-color="#0c1119"/>
+      <stop offset="1" stop-color="#101925"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="11" markerHeight="11" refX="8" refY="5.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L9 5.5 L1 10" fill="none" stroke="#e8ad69" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      .card { fill: #151e2a; stroke: #344454; stroke-width: 1.5; }
+      .step { fill: #e8ad69; font: 700 17px system-ui, sans-serif; letter-spacing: 2px; }
+      .name { fill: #f6f8fa; font: 700 25px system-ui, sans-serif; letter-spacing: .4px; }
+      .detail { fill: #b6c2ce; font: 17px system-ui, sans-serif; }
+      .link { fill: none; stroke: #e8ad69; stroke-width: 3.5; stroke-linecap: round; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect x=".75" y=".75" width="1198.5" height="443.5" rx="23" fill="url(#background)" stroke="#2d3b4b" stroke-width="1.5"/>
+  <text x="55" y="50" fill="#f6f8fa" font-family="system-ui, sans-serif" font-size="24" font-weight="700">From a brief to a reviewed result</text>
+  <path class="link" d="M375 154 H428"/>
+  <path class="link" d="M760 154 H813"/>
+  <path class="link" d="M985 220 V262"/>
+  <path class="link" d="M825 336 H772"/>
+  <path class="link" d="M440 336 H387"/>
+  <path class="link" d="M600 270 V228"/>
+  <path class="link" d="M215 270 V228"/>
+  <g transform="translate(55 88)">
+    <rect class="card" width="320" height="132" rx="17"/>
+    <text class="step" x="24" y="32">01</text>
+    <text class="name" x="24" y="73">MAIN CHAT</text>
+    <text class="detail" x="24" y="105">Set the goal and limits</text>
+  </g>
+  <g transform="translate(440 88)">
+    <rect class="card" width="320" height="132" rx="17"/>
+    <text class="step" x="24" y="32">02</text>
+    <text class="name" x="24" y="73">PLANNER</text>
+    <text class="detail" x="24" y="105">Divide the work into tasks</text>
+  </g>
+  <g transform="translate(825 88)">
+    <rect class="card" width="320" height="132" rx="17"/>
+    <text class="step" x="24" y="32">03</text>
+    <text class="name" x="24" y="73">MODEL MANAGER</text>
+    <text class="detail" x="24" y="105">Choose a model and effort</text>
+  </g>
+  <g transform="translate(825 270)">
+    <rect class="card" width="320" height="132" rx="17"/>
+    <text class="step" x="24" y="32">04</text>
+    <text class="name" x="24" y="73">CODEX WORKERS</text>
+    <text class="detail" x="24" y="105">Run independent tasks</text>
+  </g>
+  <g transform="translate(440 270)">
+    <rect class="card" width="320" height="132" rx="17"/>
+    <text class="step" x="24" y="32">05</text>
+    <text class="name" x="24" y="73">PLANNER REVIEW</text>
+    <text class="detail" x="24" y="105">Check reports and blockers</text>
+  </g>
+  <g transform="translate(55 270)">
+    <rect class="card" width="320" height="132" rx="17"/>
+    <text class="step" x="24" y="32">06</text>
+    <text class="name" x="24" y="73">LIVE DASHBOARD</text>
+    <text class="detail" x="24" y="105">Review files and accept</text>
+  </g>
+</svg>

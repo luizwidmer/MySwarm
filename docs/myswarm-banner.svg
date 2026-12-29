@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title desc">
+  <title id="title">MySwarm — Parallel Codex workers in one chat</title>
+  <desc id="desc">The three white MySwarm bees beside the project name, with adaptive planning, model routing and a live dashboard.</desc>
+  <defs>
+    <linearGradient id="backdrop" x2="1" y2="1">
+      <stop stop-color="#0b1017"/>
+      <stop offset="1" stop-color="#152131"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#e8ad69" stop-opacity=".17"/>
+      <stop offset="1" stop-color="#e8ad69" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x=".75" y=".75" width="1278.5" height="358.5" rx="24" fill="url(#backdrop)" stroke="#304052" stroke-width="1.5"/>
+  <circle cx="180" cy="180" r="225" fill="url(#glow)"/>
+  <rect x="76" y="86" width="188" height="188" rx="39" fill="#111318" stroke="#353b43" stroke-width="2"/>
+  <g transform="translate(83.6 93.6) scale(1.8)">
+    <g color="#ffffff" fill="#ffffff">
+    <g transform="translate(48 31) scale(.79)"><path d="M-5-17C-6-21-9-25-13-26M5-17C6-21 9-25 13-26" fill="none" stroke="currentColor" stroke-width="3.9" stroke-linecap="round"/>
+    <path d="M-10-8a10 10 0 0 1 20 0v1h-20Z
+    M-12-2Q0-5 12-2L13 5Q0 2-13 5Z
+    M-12 10Q0 7 12 10Q10 20 0 26Q-10 20-12 10Z
+    M-17 3C-34 16-45 0-36-11C-30-17-23-12-14-6Z
+    M17 3C34 16 45 0 36-11C30-17 23-12 14-6Z"/></g>
+    <g transform="translate(26 66) rotate(24) scale(.46)"><path d="M-5-17C-6-21-9-25-13-26M5-17C6-21 9-25 13-26" fill="none" stroke="currentColor" stroke-width="3.9" stroke-linecap="round"/>
+    <path d="M-10-8a10 10 0 0 1 20 0v1h-20Z
+    M-12-2Q0-5 12-2L13 5Q0 2-13 5Z
+    M-12 10Q0 7 12 10Q10 20 0 26Q-10 20-12 10Z
+    M-17 3C-34 16-45 0-36-11C-30-17-23-12-14-6Z
+    M17 3C34 16 45 0 36-11C30-17 23-12 14-6Z"/></g>
+    <g transform="translate(70 66) rotate(-24) scale(.46)"><path d="M-5-17C-6-21-9-25-13-26M5-17C6-21 9-25 13-26" fill="none" stroke="currentColor" stroke-width="3.9" stroke-linecap="round"/>
+    <path d="M-10-8a10 10 0 0 1 20 0v1h-20Z
+    M-12-2Q0-5 12-2L13 5Q0 2-13 5Z
+    M-12 10Q0 7 12 10Q10 20 0 26Q-10 20-12 10Z
+    M-17 3C-34 16-45 0-36-11C-30-17-23-12-14-6Z
+    M17 3C34 16 45 0 36-11C30-17 23-12 14-6Z"/></g>
+    </g>
+  </g>
+  <g font-family="system-ui, sans-serif">
+    <text x="318" y="101" fill="#e8ad69" font-size="18" font-weight="700" letter-spacing="3">CODEX DESKTOP PLUGIN</text>
+    <text x="313" y="191" fill="#f7f9fb" font-size="76" font-weight="750" letter-spacing="-2">MySwarm</text>
+    <text x="317" y="241" fill="#f7f9fb" font-size="31" font-weight="600">Parallel Codex workers in one chat</text>
+    <path d="M318 266 H1144" stroke="#35465a" stroke-width="1.5"/>
+    <text x="317" y="302" fill="#b8c7d5" font-size="20">Adaptive planning · Model routing · Live dashboard</text>
+  </g>
+</svg>
